@@ -1,0 +1,137 @@
+services:
+
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx-proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - auth-service
+      - user-service
+      - shipment-service
+      - frontend
+      - document-service
+    networks:
+      - customs-network
+
+  auth-postgres-db:
+    image: postgres:15
+    container_name: auth_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_DB: auth_db
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    depends_on:
+      - auth-postgres-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-postgres-db:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: tavi1234
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - customs-network
+
+  user-postgres-db:
+    image: postgres:15
+    container_name: user_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_DB: user_db
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    depends_on:
+      - user-postgres-db
+      - auth-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-postgres-db:5432/user_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: tavi1234
+    networks:
+      - customs-network
+
+  shipment-postgres-db:
+    image: postgres:15
+    container_name: shipment_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_DB: shipment_db
+    volumes:
+      - shipment-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
+
+  shipment-service:
+    build: ./shipment-service
+    container_name: shipment-service
+    depends_on:
+      - shipment-postgres-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://shipment-postgres-db:5432/shipment_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: tavi1234
+    networks:
+      - customs-network
+
+  document-postgres-db:
+    image: postgres:15
+    container_name: document_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_DB: document_db
+    volumes:
+      - document-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
+
+  document-service:
+    build: ./document-service
+    container_name: document-service
+    depends_on:
+      - document-postgres-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://document-postgres-db:5432/document_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: tavi1234
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: gemini-2.5-flash 
+    volumes:
+      - document-uploads:/app/uploads
+    networks:
+      - customs-network
+
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    networks:
+      - customs-network
+
+networks:
+  customs-network:
+    driver: bridge
+
+volumes:
+  auth-db-data:
+  user-db-data:
+  shipment-db-data:
+  document-db-data:
+  document-uploads:
