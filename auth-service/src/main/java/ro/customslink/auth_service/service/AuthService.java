@@ -59,14 +59,14 @@ public class AuthService {
         
         AuthUser user = authUserRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new IllegalArgumentException("Username sau parola incorecta"));
-            if (user.isMfaEnabled()) {
-        String token = jwtService.generateToken(user);
-        return new LoginStepOneResponse(false, token, "Login reusit (MFA skip dev)", false, null);
-                }
+            
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Username sau parola incorecta");
         }
-
+        if (user.isMfaEnabled()) {
+                String token = jwtService.generateToken(user);
+                return new LoginStepOneResponse(false, token, "Login reusit (MFA skip dev)", false, null);
+                        }
         if (user.isMfaEnabled()) {
             String tempToken = jwtService.generateTempMfaToken(user);
 
@@ -165,5 +165,38 @@ public class AuthService {
                 newSecret, qrUri,
                 "Secret MFA regenerat. Scaneaza noul QR code."
         );
+    }
+    /**
+     * SCHIMBARE PAROLĂ — cerut de un user autentificat.
+     * Verifică: parola veche corectă, parolele noi coincid, lungime minim 8.
+     */
+    public void changePassword(String username, ChangePasswordRequest request) {
+        // Verificare: parolele noi coincid
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new IllegalArgumentException("Parolele noi nu coincid");
+        }
+
+        // Verificare: lungime minimă
+        if (request.getNewPassword().length() < 8) {
+            throw new IllegalArgumentException("Parola nouă trebuie să aibă minim 8 caractere");
+        }
+
+        // Verificare: parola nouă diferită de cea veche (bună practică)
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new IllegalArgumentException("Parola nouă trebuie să fie diferită de cea actuală");
+        }
+
+        AuthUser user = authUserRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Utilizator negăsit"));
+
+        // Verificare: parola actuală corectă
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Parola actuală este incorectă");
+        }
+
+        // Totul OK — salvăm parola nouă
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        authUserRepository.save(user);
+        log.info("Parolă schimbată pentru user: {}", username);
     }
 }

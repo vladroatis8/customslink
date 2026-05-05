@@ -65,4 +65,16 @@ public class AuthDtos {
         private String qrCodeUri;
         private String message;
     }
+    // ===== CHANGE PASSWORD =====
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor
+    public static class ChangePasswordRequest {
+        @NotBlank(message = "Parola actuală este obligatorie")
+        private String currentPassword;
+
+        @NotBlank(message = "Parola nouă este obligatorie")
+        private String newPassword;
+
+        @NotBlank(message = "Confirmarea parolei este obligatorie")
+        private String confirmPassword;
+    }
 }

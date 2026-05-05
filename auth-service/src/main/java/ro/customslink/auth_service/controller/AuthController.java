@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import ro.customslink.auth_service.dto.AuthDtos.*;
 import ro.customslink.auth_service.service.AuthService;
 import ro.customslink.auth_service.service.TotpService;
-
+import org.springframework.security.core.Authentication;
 import java.util.Map;
 
 @RestController
@@ -82,7 +82,32 @@ public class AuthController {
                     .body(Map.of("error", "Eroare la generarea QR code-ului"));
         }
     }
+    /**
+     * POST /auth/change-password
+     * Schimbă parola user-ului autentificat (identificat prin JWT).
+     * Cere header: Authorization: Bearer <token>
+     */
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+        try {
+            if (authentication == null || authentication.getName() == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "Neautentificat"));
+            }
 
+            String username = authentication.getName();
+            authService.changePassword(username, request);
+
+            return ResponseEntity.ok(Map.of(
+                    "message", "Parolă schimbată cu succes. Te rugăm să te autentifici din nou."
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
     /**
      * GET /auth/ping - health check
      */

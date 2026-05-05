@@ -63,6 +63,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://user-postgres-db:5432/user_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: tavi1234
+      JWT_SECRET: ${JWT_SECRET}
     networks:
       - customs-network
 
@@ -114,7 +115,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GEMINI_MODEL: gemini-2.5-flash 
     volumes:
-      - document-uploads:/app/uploads
+      - ./documents-storage:/app/uploads
     networks:
       - customs-network
 

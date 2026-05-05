@@ -63,7 +63,7 @@ function ClientShipmentForm() {
             });
 
             // 3. Uploadează fiecare fișier în document-service
-            await uploadDocuments(shipment.id, files);
+            await uploadDocuments(shipment.id, files, form.type);
 
             // 4. Lansează analiza AI în background (nu așteptăm răspunsul)
             analyzeShipment(shipment.id).catch(err =>

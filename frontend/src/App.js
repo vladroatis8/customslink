@@ -17,6 +17,7 @@ import ShipmentDetailPage from './pages/ShipmentDetailPage';
 import ClientShipmentForm from './pages/ClientShipmentForm';
 import ClientShipmentDetail from './pages/ClientShipmentDetail';
 import AllShipmentsPage from './pages/AllShipmentsPage';
+import ProfilePage from './pages/ProfilePage';
 
 function DashboardRouter() {
     const { user } = useAuth();
@@ -70,7 +71,14 @@ function App() {
                     <Route path="/dashboard/client/:clientId/shipment/edit/:shipmentId" element={
                         <ProtectedRoute><Layout><ShipmentForm /></Layout></ProtectedRoute>
                     } />
-
+                    
+                    {/* ===== RUTA PROFIL — disponibila pentru ambele roluri ===== */}
+                    <Route path="/dashboard/profil" element={
+                        <ProtectedRoute>
+                            <Layout><ProfilePage /></Layout>
+                        </ProtectedRoute>
+                    } />
+                    
                     {/* ===== RUTA PARTAJATA — arata pagina diferita per rol ===== */}
                     <Route path="/dashboard/shipment/:shipmentId/detail" element={
                         <ProtectedRoute>

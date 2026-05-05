@@ -47,11 +47,9 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('role');
-        localStorage.removeItem('userId');
-        setUser(null);
-    };
+    localStorage.clear();
+    setUser(null);
+};
 
     return (
         <AuthContext.Provider value={{ user, login, logout, loading }}>

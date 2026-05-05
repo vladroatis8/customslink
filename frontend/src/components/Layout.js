@@ -80,6 +80,15 @@ function Layout({ children }) {
                             <span>Dosarele mele</span>
                         </button>
                     )}
+                    <button
+                        className={`nav-item ${isActive('/dashboard/profil') ? 'active' : ''}`}
+                        onClick={() => navigate('/dashboard/profil')}
+                    >
+                        <svg viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"/>
+                        </svg>
+                        <span>Profil</span>
+                    </button>
                 </nav>
 
                 <div className="sidebar-footer">

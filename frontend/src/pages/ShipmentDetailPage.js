@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getShipmentById, updateShipment, updateShipmentStatus } from '../api/shipments';
-import { getDocuments, getAnalysis, analyzeShipment, uploadDocuments } from '../api/documents';
+import {
+    getDocuments,
+    getAnalysis,
+    analyzeShipment,
+    uploadDocuments,
+    uploadFinalDocument,
+    downloadDocument
+} from '../api/documents';
 import { toast } from 'react-toastify';
 import './AdminPages.css';
 
@@ -14,6 +21,12 @@ const STATUS_LABELS = {
     'FINALIZAT': { label: 'Finalizat', color: '#065f46', bg: '#a7f3d0' },
     'ANULAT': { label: 'Anulat', color: '#dc2626', bg: '#fee2e2' }
 };
+
+// Tipurile care reprezintă declarația vamală (documentul final)
+const FINAL_DOC_TYPES = ['DVI', 'DVE'];
+
+// Helper: verifică dacă un document e declarația vamală
+const isFinalDoc = (d) => d.isFinal === true || FINAL_DOC_TYPES.includes(d.documentType);
 
 function ShipmentDetailPage() {
     const { shipmentId } = useParams();
@@ -90,17 +103,26 @@ function ShipmentDetailPage() {
     };
 
     // Document final → FINALIZAT
+    // Folosește endpoint-ul DEDICAT /documents/upload-final care:
+    // - setează automat documentType = DVI (import) sau DVE (export)
+    // - marchează documentul cu isFinal=true
+    // - îl salvează în folderul finale/{import|export}/{shipmentId}/
     const handleFinalDocUpload = async (e) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
         try {
-            const dvType = shipment.type === 'IMPORT' ? 'DVI' : 'DVE';
-            await uploadDocuments(shipmentId, files, dvType);
+            // Uploadează fiecare fișier ca declarație vamală
+            for (const file of files) {
+                await uploadFinalDocument(shipmentId, file, shipment.type);
+            }
             await updateShipmentStatus(shipmentId, 'FINALIZAT');
             setShipment(prev => ({ ...prev, status: 'FINALIZAT' }));
             toast.success('Document final uploadat — status: Finalizat');
             loadData();
-        } catch (e) { toast.error('Eroare la upload'); }
+        } catch (err) {
+            console.error(err);
+            toast.error('Eroare la upload-ul declarației vamale');
+        }
     };
 
     // DOCUMENTE INCOMPLETE (manual)
@@ -121,6 +143,16 @@ function ShipmentDetailPage() {
             toast.success('Analiză AI completă!');
         } catch (e) { toast.error('Eroare la analiza AI'); }
         finally { setAnalyzing(false); }
+    };
+
+    // Descarcă/deschide un document — folosește JWT prin axios
+    const handleDownload = async (doc) => {
+        try {
+            await downloadDocument(doc.id, doc.originalFilename);
+        } catch (err) {
+            console.error(err);
+            toast.error('Eroare la descărcarea documentului');
+        }
     };
 
     const handleFieldChange = (key, value) => setExtractedData(prev => ({ ...prev, [key]: value }));
@@ -150,9 +182,10 @@ function ShipmentDetailPage() {
     if (loading) return <div className="page-container"><p>Se încarcă...</p></div>;
     if (!shipment) return null;
     const statusInfo = STATUS_LABELS[shipment.status] || STATUS_LABELS['NOU'];
-    const lastDoc = documents.length > 0
-        ? [...documents].sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt))[0]
-        : null;
+
+    // Separare documente: declarația vamală vs. documente normale
+    const finalDoc = documents.find(isFinalDoc);
+    const regularDocs = documents.filter(d => !isFinalDoc(d));
 
     return (
         <div className="page-container">
@@ -243,7 +276,7 @@ function ShipmentDetailPage() {
                 </div>
             )}
 
-            {/* Finalizat */}
+            {/* Finalizat — afișează declarația vamală cu link de download */}
             {shipment.status === 'FINALIZAT' && (
                 <div className="card" style={{ marginBottom: '20px', background: '#f0fdf4', border: '1px solid #a7f3d0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -257,17 +290,16 @@ function ShipmentDetailPage() {
                                 </p>
                             </div>
                         </div>
-                        {documents.length > 0 && (
-                            <a href={`/documents/download/${lastDoc.id}`}
-                                target="_blank" rel="noopener noreferrer"
+                        {finalDoc && (
+                            <button onClick={() => handleDownload(finalDoc)}
                                 style={{
                                     display: 'inline-flex', alignItems: 'center', gap: '6px',
                                     padding: '8px 16px', background: '#065f46', color: '#fff',
-                                    borderRadius: '8px', fontSize: '13px', fontWeight: 600,
-                                    textDecoration: 'none'
+                                    border: 'none', borderRadius: '8px', fontSize: '13px',
+                                    fontWeight: 600, cursor: 'pointer'
                                 }}>
-                                📋 Declarație vamală — {lastDoc.originalFilename}
-                            </a>
+                                📋 Declarație vamală — {finalDoc.originalFilename}
+                            </button>
                         )}
                     </div>
                 </div>
@@ -327,39 +359,37 @@ function ShipmentDetailPage() {
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             {/* Declarația Vamală — dacă există */}
-                            {documents.some(d => d.documentType === 'DVI' || d.documentType === 'DVE') && (
+                            {finalDoc && (
                                 <div>
                                     <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#065f46' }}>
                                         Declarația Vamală de {shipment.type === 'IMPORT' ? 'Import (DVI)' : 'Export (DVE)'}
                                     </h3>
-                                    {documents.filter(d => d.documentType === 'DVI' || d.documentType === 'DVE').map(doc => (
-                                        <div key={doc.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: '#f0fdf4', borderRadius: '8px', border: '1px solid #a7f3d0' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                                <span style={{ fontSize: '24px' }}>📋</span>
-                                                <div>
-                                                    <div style={{ fontWeight: 600, fontSize: '14px', color: '#065f46' }}>{doc.originalFilename}</div>
-                                                    <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                                                        {doc.documentType} • {formatSize(doc.fileSize)}
-                                                        {doc.uploadedAt && ` • ${new Date(doc.uploadedAt).toLocaleDateString('ro-RO')}`}
-                                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: '#f0fdf4', borderRadius: '8px', border: '1px solid #a7f3d0' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                            <span style={{ fontSize: '24px' }}>📋</span>
+                                            <div>
+                                                <div style={{ fontWeight: 600, fontSize: '14px', color: '#065f46' }}>{finalDoc.originalFilename}</div>
+                                                <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                                    {finalDoc.documentType} • {formatSize(finalDoc.fileSize)}
+                                                    {finalDoc.uploadedAt && ` • ${new Date(finalDoc.uploadedAt).toLocaleDateString('ro-RO')}`}
                                                 </div>
                                             </div>
-                                            <a href={`/documents/download/${doc.id}`} target="_blank" rel="noopener noreferrer"
-                                                style={{ padding: '6px 12px', background: '#065f46', color: '#fff', borderRadius: '6px', fontSize: '12px', fontWeight: 600, textDecoration: 'none' }}>
-                                                Descarcă
-                                            </a>
                                         </div>
-                                    ))}
+                                        <button onClick={() => handleDownload(finalDoc)}
+                                            style={{ padding: '6px 12px', background: '#065f46', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                                            Descarcă
+                                        </button>
+                                    </div>
                                 </div>
                             )}
 
                             {/* Documente dosar */}
                             <div>
                                 <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#374151' }}>
-                                    Documente dosar ({documents.filter(d => d.documentType !== 'DVI' && d.documentType !== 'DVE').length})
+                                    Documente dosar ({regularDocs.length})
                                 </h3>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                    {documents.filter(d => d.documentType !== 'DVI' && d.documentType !== 'DVE').map(doc => (
+                                    {regularDocs.map(doc => (
                                         <div key={doc.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: '#f9fafb', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                                 <span style={{ fontSize: '24px' }}>{doc.contentType?.includes('pdf') ? '📄' : '🖼️'}</span>
@@ -371,10 +401,10 @@ function ShipmentDetailPage() {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <a href={`/documents/download/${doc.id}`} target="_blank" rel="noopener noreferrer"
-                                                style={{ padding: '6px 12px', background: '#1e40af', color: '#fff', borderRadius: '6px', fontSize: '12px', fontWeight: 600, textDecoration: 'none' }}>
+                                            <button onClick={() => handleDownload(doc)}
+                                                style={{ padding: '6px 12px', background: '#1e40af', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                                                 Descarcă
-                                            </a>
+                                            </button>
                                         </div>
                                     ))}
                                 </div>

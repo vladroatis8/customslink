@@ -23,3 +23,13 @@ export const getQrCode = async (secret, username) => {
     const response = await API.get(`/auth/qr-code?secret=${secret}&username=${username}`);
     return response.data;
 };
+
+// Schimbare parolă — cere JWT valid în header (adăugat automat de interceptorul axios)
+export const changePassword = async (currentPassword, newPassword, confirmPassword) => {
+    const response = await API.post('/auth/change-password', {
+        currentPassword,
+        newPassword,
+        confirmPassword
+    });
+    return response.data;
+};

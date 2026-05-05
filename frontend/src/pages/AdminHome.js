@@ -23,8 +23,10 @@ function AdminHome() {
     const [clients, setClients] = useState({});
 
     useEffect(() => {
-        loadStats();
-    }, []);
+    loadStats(); // primul fetch
+    const interval = setInterval(loadStats, 60000); 
+    return () => clearInterval(interval);
+}, []);
 
     const loadStats = async () => {
         try {

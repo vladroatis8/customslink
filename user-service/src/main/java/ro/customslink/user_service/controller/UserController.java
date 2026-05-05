@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ro.customslink.user_service.entity.UserEntity;
 import ro.customslink.user_service.service.UserService;
-
+import org.springframework.security.core.Authentication;
 import java.util.List;
 import java.util.Map;
 
@@ -73,5 +73,52 @@ public class UserController {
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", "User negasit cu ID: " + id));
+    }
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser(Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Neautentificat"));
+        }
+
+        Long authId = (Long) authentication.getPrincipal();
+
+        return userService.getUserByAuthId(authId)
+                .map(user -> ResponseEntity.ok((Object) user))
+                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "Profil negasit pentru user-ul curent")));
+    }
+
+    /**
+     * PUT /users/me
+     * Permite user-ului autentificat sa-si modifice date de profil.
+     * Pentru siguranta, acceptam DOAR email si phone — nu permitem
+     * modificarea CUI, EORI, username, role, authId etc.
+     */
+    @PutMapping("/me")
+    public ResponseEntity<?> updateCurrentUser(
+            @RequestBody UserEntity newDetails,
+            Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Neautentificat"));
+        }
+
+        Long authId = (Long) authentication.getPrincipal();
+
+        try {
+            UserEntity existing = userService.getUserByAuthId(authId)
+                    .orElseThrow(() -> new IllegalArgumentException("Profil negasit"));
+
+            UserEntity updated = userService.updateSelfProfile(
+                    existing.getId(),
+                    newDetails.getEmail(),
+                    newDetails.getPhone()
+            );
+            return ResponseEntity.ok(updated);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", e.getMessage()));
+        }
     }
 }

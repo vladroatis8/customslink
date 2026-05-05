@@ -41,3 +41,15 @@ export const deleteUser = async (id) => {
     const response = await API.delete(`/users/${id}`);
     return response.data;
 };
+
+// Profil user curent (citeste authId din JWT pe backend)
+export const getMyProfile = async () => {
+    const response = await API.get('/users/me');
+    return response.data;
+};
+
+// Editare date contact (doar email si phone)
+export const updateMyProfile = async (email, phone) => {
+    const response = await API.put('/users/me', { email, phone });
+    return response.data;
+};

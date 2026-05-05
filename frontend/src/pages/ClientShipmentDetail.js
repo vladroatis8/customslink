@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getShipmentById } from '../api/shipments';
-import { getDocuments, uploadDocuments } from '../api/documents';
+import { getDocuments, uploadDocuments, downloadDocument } from '../api/documents';
 import { updateShipmentStatus } from '../api/shipments';
 import { toast } from 'react-toastify';
 import './AdminPages.css';
@@ -15,6 +15,9 @@ const STATUS_LABELS = {
     'FINALIZAT': { label: 'Finalizat', color: '#065f46', bg: '#a7f3d0' },
     'ANULAT': { label: 'Anulat', color: '#dc2626', bg: '#fee2e2' }
 };
+
+// Tipurile de documente care reprezintă declarația vamală finală
+const FINAL_DOC_TYPES = ['DVI', 'DVE'];
 
 function ClientShipmentDetail() {
     const { shipmentId } = useParams();
@@ -63,7 +66,10 @@ function ClientShipmentDetail() {
         if (newFiles.length === 0) return;
         setUploading(true);
         try {
-            await uploadDocuments(shipmentId, newFiles);
+            // Trimitem și shipment.type (IMPORT/EXPORT) ca să știe backend-ul
+            // în ce folder să salveze: incarcate/import/X/ sau incarcate/export/X/
+            await uploadDocuments(shipmentId, newFiles, shipment.type);
+
             // AUTO: dacă dosarul era DOCUMENTE_INCOMPLETE, revine la ÎN LUCRU
             if (shipment.status === 'DOCUMENTE_INCOMPLETE') {
                 await updateShipmentStatus(shipmentId, 'IN_LUCRU');
@@ -73,9 +79,19 @@ function ClientShipmentDetail() {
             setNewFiles([]);
             loadData();
         } catch (error) {
+            console.error(error);
             toast.error('Eroare la upload');
         } finally {
             setUploading(false);
+        }
+    };
+
+    const handleDownload = async (doc) => {
+        try {
+            await downloadDocument(doc.id, doc.originalFilename);
+        } catch (error) {
+            console.error(error);
+            toast.error('Eroare la descărcarea documentului');
         }
     };
 
@@ -90,9 +106,16 @@ function ClientShipmentDetail() {
     if (!shipment) return null;
 
     const statusInfo = STATUS_LABELS[shipment.status] || STATUS_LABELS['NOU'];
-    const lastDoc = documents.length > 0
-        ? [...documents].sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt))[0]
-        : null;
+
+    // Separăm declarația vamală de restul documentelor:
+    // - declarația = document cu isFinal=true SAU documentType DVI/DVE
+    // - documente normale = restul
+    const finalDoc = documents.find(d =>
+        d.isFinal === true || FINAL_DOC_TYPES.includes(d.documentType)
+    );
+    const regularDocs = documents.filter(d =>
+        d.isFinal !== true && !FINAL_DOC_TYPES.includes(d.documentType)
+    );
 
     return (
         <div className="page-container">
@@ -153,8 +176,9 @@ function ClientShipmentDetail() {
                         </p>
                     </div>
                 </div>
-                {/* Declarație vamală — apare pe statusul Finalizat */}
-                {shipment.status === 'FINALIZAT' && documents.length > 0 && (
+
+                {/* Declarația vamală — apare DACĂ există documentul final */}
+                {finalDoc && (
                     <div style={{
                         marginTop: '16px', padding: '12px 16px',
                         background: '#f0fdf4', borderRadius: '8px', border: '1px solid #a7f3d0',
@@ -167,33 +191,34 @@ function ClientShipmentDetail() {
                                     Declarație vamală de {shipment.type === 'IMPORT' ? 'import' : 'export'}
                                 </div>
                                 <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                                    {lastDoc.originalFilename}
+                                    {finalDoc.originalFilename}
                                 </div>
                             </div>
                         </div>
-                        <a href={`/documents/download/${lastDoc.id}`}
-                            target="_blank" rel="noopener noreferrer"
+                        <button
+                            onClick={() => handleDownload(finalDoc)}
                             style={{
                                 padding: '6px 14px', background: '#065f46', color: '#fff',
-                                borderRadius: '6px', fontSize: '13px', fontWeight: 600, textDecoration: 'none'
+                                border: 'none', borderRadius: '6px', fontSize: '13px',
+                                fontWeight: 600, cursor: 'pointer'
                             }}>
                             Descarcă
-                        </a>
+                        </button>
                     </div>
                 )}
             </div>
 
-            {/* Documente trimise */}
+            {/* Documente trimise (FĂRĂ declarația vamală) */}
             <div className="card" style={{ marginBottom: '20px' }}>
-                <h2 className="card-title">Documente trimise ({documents.length})</h2>
+                <h2 className="card-title">Documente trimise ({regularDocs.length})</h2>
 
-                {documents.length === 0 ? (
+                {regularDocs.length === 0 ? (
                     <p style={{ color: '#6b7280', textAlign: 'center', padding: '20px 0' }}>
                         Niciun document uploadat încă.
                     </p>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {documents.map(doc => (
+                        {regularDocs.map(doc => (
                             <div key={doc.id} style={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -217,6 +242,16 @@ function ClientShipmentDetail() {
                                         </div>
                                     </div>
                                 </div>
+                                <button
+                                    onClick={() => handleDownload(doc)}
+                                    style={{
+                                        padding: '6px 12px', background: '#fff',
+                                        color: '#1d4ed8', border: '1px solid #dbeafe',
+                                        borderRadius: '6px', fontSize: '12px',
+                                        fontWeight: 600, cursor: 'pointer'
+                                    }}>
+                                    Vezi
+                                </button>
                             </div>
                         ))}
                     </div>

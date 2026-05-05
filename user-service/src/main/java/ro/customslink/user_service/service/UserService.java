@@ -71,6 +71,22 @@ public class UserService {
         log.info("User actualizat: {} (ID: {})", updated.getUsername(), updated.getId());
         return updated;
     }
+    public UserEntity updateSelfProfile(Long id, String newEmail, String newPhone) {
+        UserEntity existing = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User negasit cu ID: " + id));
+
+        if (newEmail != null) {
+            existing.setEmail(newEmail.isBlank() ? null : newEmail.trim());
+        }
+        if (newPhone != null) {
+            existing.setPhone(newPhone.isBlank() ? null : newPhone.trim());
+        }
+
+        UserEntity updated = userRepository.save(existing);
+        log.info("Self-profile actualizat pentru user: {} (email: {}, phone: {})",
+                updated.getUsername(), updated.getEmail(), updated.getPhone());
+        return updated;
+    }
 
     public boolean deleteUser(Long id) {
         if (userRepository.existsById(id)) {
