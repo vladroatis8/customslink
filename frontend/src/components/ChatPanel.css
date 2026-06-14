@@ -1,0 +1,112 @@
+.chat-panel {
+    display: flex;
+    flex-direction: column;
+    height: 500px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: #1e3a8a;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.chat-status {
+    font-size: 12px;
+    font-weight: 400;
+}
+.chat-status.on { color: #86efac; }
+.chat-status.off { color: #fca5a5; }
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: #f9fafb;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-empty {
+    text-align: center;
+    color: #9ca3af;
+    margin: auto;
+    font-size: 14px;
+}
+
+.chat-msg {
+    max-width: 75%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    word-break: break-word;
+}
+.chat-msg.mine {
+    align-self: flex-end;
+    background: #1e3a8a;
+    color: #fff;
+}
+.chat-msg.theirs {
+    align-self: flex-start;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+}
+
+.chat-msg-meta {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 11px;
+    margin-bottom: 2px;
+    opacity: 0.85;
+}
+.chat-msg-role {
+    text-transform: uppercase;
+    font-weight: 600;
+}
+.chat-msg-time {
+    margin-left: auto;
+}
+.chat-msg-body {
+    white-space: pre-wrap;
+}
+
+.chat-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+}
+.chat-input-row textarea {
+    flex: 1;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: none;
+}
+.chat-input-row button {
+    padding: 0 18px;
+    background: #1e3a8a;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.chat-input-row button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}

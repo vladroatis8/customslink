@@ -121,4 +121,12 @@ public class UserController {
                     .body(Map.of("error", e.getMessage()));
         }
     }
+    @GetMapping("/internal/{id}/phone")
+    public ResponseEntity<?> getPhoneInternal(@PathVariable Long id) {
+        return userService.getUserById(id)
+                .map(u -> ResponseEntity.ok((Object) Map.of(
+                        "phone", u.getPhone() == null ? "" : u.getPhone())))
+                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "User negasit cu ID: " + id)));
+    }
 }

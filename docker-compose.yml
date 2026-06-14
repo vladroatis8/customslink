@@ -13,6 +13,9 @@ services:
       - shipment-service
       - frontend
       - document-service
+      - notification-service
+      - chat-service
+      - classification-service
     networks:
       - customs-network
 
@@ -21,7 +24,7 @@ services:
     container_name: auth_postgres_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: auth_db
     volumes:
       - auth-db-data:/var/lib/postgresql/data
@@ -36,7 +39,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-postgres-db:5432/auth_db
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: tavi1234
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - customs-network
@@ -46,7 +49,7 @@ services:
     container_name: user_postgres_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: user_db
     volumes:
       - user-db-data:/var/lib/postgresql/data
@@ -62,7 +65,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://user-postgres-db:5432/user_db
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: tavi1234
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - customs-network
@@ -72,7 +75,7 @@ services:
     container_name: shipment_postgres_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: shipment_db
     volumes:
       - shipment-db-data:/var/lib/postgresql/data
@@ -87,7 +90,8 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://shipment-postgres-db:5432/shipment_db
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: tavi1234
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
     networks:
       - customs-network
 
@@ -96,7 +100,7 @@ services:
     container_name: document_postgres_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: tavi1234
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: document_db
     volumes:
       - document-db-data:/var/lib/postgresql/data
@@ -108,18 +112,115 @@ services:
     container_name: document-service
     depends_on:
       - document-postgres-db
+      - rabbitmq     
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://document-postgres-db:5432/document_db
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: tavi1234
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: gemini-2.5-flash 
+      GEMINI_MODEL: gemini-2.5-flash
+      CLASSIFICATION_SERVICE_URL: http://classification-service:8000
+      RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: ${JWT_SECRET}
     volumes:
       - ./documents-storage:/app/uploads
     networks:
       - customs-network
 
+  notification-postgres-db:
+    image: postgres:15
+    container_name: notification_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: notification_db
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
 
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    depends_on:
+      - notification-postgres-db
+      - rabbitmq
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-postgres-db:5432/notification_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      SHIPMENT_SERVICE_URL: http://shipment-service:8080
+      USER_SERVICE_URL: http://user-service:8080
+      TWILIO_SID: ${TWILIO_SID}
+      TWILIO_TOKEN: ${TWILIO_TOKEN}
+      TWILIO_FROM: ${TWILIO_FROM}
+    networks:
+      - customs-network
+  chat-postgres-db:
+    image: postgres:15
+    container_name: chat_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: chat_db
+    volumes:
+      - chat-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
+
+  chat-service:
+    build: ./chat-service
+    container_name: chat-service
+    depends_on:
+      - chat-postgres-db
+      - auth-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://chat-postgres-db:5432/chat_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - customs-network
+  
+  classification-postgres-db:
+    image: pgvector/pgvector:pg15
+    container_name: classification_postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: classification_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - classification-db-data:/var/lib/postgresql/data
+    networks:
+      - customs-network
+
+  classification-service:
+    build: ./classification-service
+    container_name: classification-service
+    depends_on:
+      - classification-postgres-db
+    environment:
+      DB_HOST: classification-postgres-db
+      DB_PORT: 5432
+      DB_NAME: classification_db
+      DB_USER: postgres
+      DB_PASSWORD: tavi1234
+    volumes:
+      - ./classification-service/app:/app/app
+    networks:
+      - customs-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"    
+      - "15672:15672"  
+    networks:
+      - customs-network
   frontend:
     build: ./frontend
     container_name: frontend
@@ -136,3 +237,6 @@ volumes:
   shipment-db-data:
   document-db-data:
   document-uploads:
+  notification-db-data:
+  chat-db-data:
+  classification-db-data:   

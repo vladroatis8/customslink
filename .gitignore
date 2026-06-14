@@ -33,3 +33,7 @@ postgres-data/
 *.tmp
 *.bak
 logs/
+
+echo documents-storage/ >> .gitignore
+echo backup-uploads-vechi/ >> .gitignore
+git add .gitignore

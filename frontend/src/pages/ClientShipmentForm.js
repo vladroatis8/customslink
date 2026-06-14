@@ -48,6 +48,18 @@ function ClientShipmentForm() {
             return;
         }
 
+        // Toate fișierele împreună trebuie să fie sub 70 MB
+        // (limita request-ului unic către Gemini la analiză).
+        const MAX_TOTAL_BYTES = 70 * 1024 * 1024;
+        const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+        if (totalBytes > MAX_TOTAL_BYTES) {
+            toast.error(
+                `Documentele depășesc 70 MB în total (${(totalBytes / (1024 * 1024)).toFixed(1)} MB). ` +
+                `Elimină câteva fișiere și încearcă din nou.`
+            );
+            return;
+        }
+
         setLoading(true);
 
         try {
@@ -170,7 +182,7 @@ function ClientShipmentForm() {
                         <span style={{ fontSize: '32px', marginBottom: '8px' }}>📎</span>
                         <span style={{ fontWeight: 600, color: '#1e40af' }}>Click pentru a adăuga fișiere</span>
                         <span style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>
-                            PDF, JPG, PNG — max 50 MB per fișier
+                            max 70 MB in total
                         </span>
                         <input
                             type="file"

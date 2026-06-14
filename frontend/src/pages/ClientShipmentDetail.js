@@ -5,6 +5,7 @@ import { getDocuments, uploadDocuments, downloadDocument } from '../api/document
 import { updateShipmentStatus } from '../api/shipments';
 import { toast } from 'react-toastify';
 import './AdminPages.css';
+import ChatPanel from '../components/ChatPanel';
 
 const STATUS_LABELS = {
     'NOU': { label: 'Nou', color: '#6b7280', bg: '#f3f4f6' },
@@ -339,6 +340,9 @@ function ClientShipmentDetail() {
                     </>
                 )}
             </div>
+            <div className="card" style={{ padding: 0, marginTop: 24 }}>
+            <ChatPanel shipmentId={parseInt(shipmentId)} />
+        </div>
         </div>
     );
 }

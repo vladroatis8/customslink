@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getUserByAuthId } from '../api/users';
 import { getShipmentsByClient } from '../api/shipments';
 import './AdminPages.css';
+import { getRecentMessagesForClient } from '../api/chat';
 
 const STATUS_LABELS = {
     'NOU': { label: 'Nou', color: '#6b7280', bg: '#f3f4f6' },
@@ -23,6 +24,9 @@ function ClientHome() {
     const [shipments, setShipments] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const [shipmentLimit, setShipmentLimit] = useState(5); // 5, 10, 15 sau 'all'
+    const [recentMessages, setRecentMessages] = useState([]);
+
     useEffect(() => {
         loadData();
     }, []);
@@ -36,6 +40,11 @@ function ClientHome() {
             // Ia dosarele clientului
             const shipmentsData = await getShipmentsByClient(profile.id);
             setShipments(shipmentsData);
+            const ids = shipmentsData.map(s => s.id);
+            if (ids.length > 0) {
+                const messages = await getRecentMessagesForClient(ids).catch(() => []);
+                setRecentMessages(messages);
+            }
         } catch (error) {
             console.error('Eroare la încărcarea datelor:', error);
         } finally {
@@ -56,6 +65,13 @@ function ClientHome() {
             </div>
         );
     }
+
+    const sortedShipments = [...shipments].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+    const displayedShipments = shipmentLimit === 'all'
+        ? sortedShipments
+        : sortedShipments.slice(0, shipmentLimit);
 
     return (
         <div className="page-container">
@@ -129,6 +145,24 @@ function ClientHome() {
                 </div>
             ) : (
                 <div className="card">
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 16px', borderBottom: '1px solid #e5e7eb' }}>
+                        <label style={{ fontSize: '13px', color: '#6b7280', marginRight: '8px' }}>
+                            Afiseaza:
+                        </label>
+                        <select
+                            value={shipmentLimit}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                setShipmentLimit(v === 'all' ? 'all' : parseInt(v));
+                            }}
+                            style={{ padding: '4px 8px', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '13px' }}
+                        >
+                            <option value={5}>Ultimele 5</option>
+                            <option value={10}>Ultimele 10</option>
+                            <option value={15}>Ultimele 15</option>
+                            <option value="all">Toate</option>
+                        </select>
+                    </div>
                     <table className="data-table">
                         <thead>
                             <tr>
@@ -140,7 +174,7 @@ function ClientHome() {
                             </tr>
                         </thead>
                         <tbody>
-                            {shipments.map(shipment => {
+                            {displayedShipments.map(shipment => {
                                 const statusInfo = STATUS_LABELS[shipment.status] || { label: shipment.status, color: '#6b7280', bg: '#f3f4f6' };
                                 return (
                                     <tr key={shipment.id}
@@ -184,6 +218,58 @@ function ClientHome() {
                     </table>
                 </div>
             )}
+            {/* Mesaje noi de la admin */}
+                <div style={{ marginTop: '28px' }}>
+                    <h2 style={{ margin: 0, marginBottom: '16px', fontSize: '18px', fontWeight: 600, color: '#111827' }}>
+                        Mesaje noi ({recentMessages.length})
+                    </h2>
+
+                    {recentMessages.length === 0 ? (
+                        <div className="card" style={{ textAlign: 'center', padding: '40px 20px', color: '#6b7280' }}>
+                            Niciun mesaj nou.
+                        </div>
+                    ) : (
+                        <div className="card">
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>DOSAR</th>
+                                        <th>EXPEDITOR</th>
+                                        <th>MESAJ</th>
+                                        <th>DATA</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {recentMessages.map(m => {
+                                        const shipment = shipments.find(s => s.id === m.shipmentId);
+                                        return (
+                                            <tr
+                                                key={m.id}
+                                                onClick={() => {
+                                                    setRecentMessages(prev => prev.filter(x => x.id !== m.id));
+                                                    navigate(`/dashboard/shipment/${m.shipmentId}/detail?tab=chat`);
+                                                }}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <td><strong>{shipment?.referenceNumber || `Dosar #${m.shipmentId}`}</strong></td>
+                                                <td style={{ fontWeight: 500, color: '#374151' }}>{m.senderName}</td>
+                                                <td style={{ color: '#374151' }}>
+                                                    {m.content.length > 60 ? m.content.substring(0, 60) + '...' : m.content}
+                                                </td>
+                                                <td style={{ color: '#6b7280', fontSize: '13px' }}>
+                                                    {new Date(m.createdAt).toLocaleString('ro-RO', {
+                                                        day: '2-digit', month: '2-digit',
+                                                        hour: '2-digit', minute: '2-digit'
+                                                    })}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
         </div>
     );
 }

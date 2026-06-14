@@ -11,7 +11,8 @@ import {
 } from '../api/documents';
 import { toast } from 'react-toastify';
 import './AdminPages.css';
-
+import ChatPanel from '../components/ChatPanel';
+import { useSearchParams } from 'react-router-dom';
 const STATUS_LABELS = {
     'NOU': { label: 'Nou', color: '#6b7280', bg: '#f3f4f6' },
     'IN_LUCRU': { label: 'În lucru', color: '#1d4ed8', bg: '#dbeafe' },
@@ -39,11 +40,35 @@ function ShipmentDetailPage() {
     const [extractedData, setExtractedData] = useState({});
     const [loading, setLoading] = useState(true);
     const [analyzing, setAnalyzing] = useState(false);
-    const [activeTab, setActiveTab] = useState('briefing');
-    const [lrn, setLrn] = useState('');
+    const [pollExhausted, setPollExhausted] = useState(false);
+    const [searchParams] = useSearchParams();
+    const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'briefing');    const [lrn, setLrn] = useState('');
     const [mrn, setMrn] = useState('');
 
     useEffect(() => { loadData(); }, [shipmentId]);
+
+    // Polling: daca dosarul are documente dar briefing-ul inca nu e gata
+    // (analiza ruleaza in fundal ~30s), verificam la 5s si il afisam automat.
+    const pollRef = useRef(0);
+    useEffect(() => {
+        if (!shipment || analysis || documents.length === 0) return;
+        pollRef.current = 0;
+        setPollExhausted(false);
+        const t = setInterval(async () => {
+            pollRef.current += 1;
+            try {
+                const ai = await getAnalysis(shipmentId);
+                if (ai && ai.briefing) {
+                    setAnalysis(ai);
+                    if (ai.dateExtrase) { try { setExtractedData(JSON.parse(ai.dateExtrase)); } catch {} }
+                    clearInterval(t);
+                    return;
+                }
+            } catch (e) { /* 404 = analiza inca in curs */ }
+            if (pollRef.current >= 24) { setPollExhausted(true); clearInterval(t); } // ~2 min → oferim buton manual
+        }, 5000);
+        return () => clearInterval(t);
+    }, [shipment, analysis, documents, shipmentId]);
 
     const loadData = async () => {
         try {
@@ -136,13 +161,28 @@ function ShipmentDetailPage() {
 
     const handleReanalyze = async () => {
         setAnalyzing(true);
+        const oldBriefing = analysis?.briefing || '';
         try {
-            const result = await analyzeShipment(shipmentId);
-            setAnalysis(result);
-            if (result.dateExtrase) { try { setExtractedData(JSON.parse(result.dateExtrase)); } catch {} }
-            toast.success('Analiză AI completă!');
-        } catch (e) { toast.error('Eroare la analiza AI'); }
-        finally { setAnalyzing(false); }
+            await analyzeShipment(shipmentId);            // 202: doar porneste jobul
+            toast.info('Reanaliză pornită — se actualizează când e gata');
+            // asteptam pana briefing-ul DIFERA de cel vechi (max ~2 min)
+            for (let i = 0; i < 24; i++) {
+                await new Promise(r => setTimeout(r, 5000));
+                try {
+                    const ai = await getAnalysis(shipmentId);
+                    if (ai && ai.briefing && ai.briefing !== oldBriefing) {
+                        setAnalysis(ai);
+                        if (ai.dateExtrase) { try { setExtractedData(JSON.parse(ai.dateExtrase)); } catch {} }
+                        toast.success('Analiză actualizată!');
+                        break;
+                    }
+                } catch (e) { /* inca ruleaza */ }
+            }
+        } catch (e) {
+            toast.error('Eroare la pornirea analizei');
+        } finally {
+            setAnalyzing(false);
+        }
     };
 
     // Descarcă/deschide un document — folosește JWT prin axios
@@ -310,6 +350,7 @@ function ShipmentDetailPage() {
                 <button className={`tab ${activeTab === 'briefing' ? 'active' : ''}`} onClick={() => setActiveTab('briefing')}>Briefing AI</button>
                 <button className={`tab ${activeTab === 'documents' ? 'active' : ''}`} onClick={() => setActiveTab('documents')}>Documente ({documents.length})</button>
                 <button className={`tab ${activeTab === 'data' ? 'active' : ''}`} onClick={() => setActiveTab('data')}>Date extrase</button>
+                <button className={`tab ${activeTab === 'chat' ? 'active' : ''}`} onClick={() => setActiveTab('chat')}>Chat</button>
             </div>
 
             {/* TAB: BRIEFING */}
@@ -335,16 +376,26 @@ function ShipmentDetailPage() {
                     ) : (
                         <div style={{ textAlign: 'center', padding: '40px 20px' }}>
                             <div style={{ fontSize: '40px', marginBottom: '12px', opacity: 0.3 }}>🤖</div>
-                            <h3 style={{ margin: '0 0 8px 0', color: '#374151' }}>
-                                {documents.length > 0 ? 'Analiza AI este în curs...' : 'Niciun document încă'}
-                            </h3>
-                            <p style={{ color: '#6b7280', margin: '0 0 16px 0' }}>
-                                {documents.length > 0 ? 'Poți da refresh sau lansa manual.' : 'Clientul nu a uploadat documente.'}
-                            </p>
-                            {documents.length > 0 && (
-                                <button className="btn-primary" onClick={handleReanalyze} disabled={analyzing}>
-                                    {analyzing ? 'Se analizează...' : 'Lansează analiza AI'}
-                                </button>
+                            {documents.length === 0 ? (
+                                <>
+                                    <h3 style={{ margin: '0 0 8px 0', color: '#374151' }}>Niciun document încă</h3>
+                                    <p style={{ color: '#6b7280', margin: 0 }}>Clientul nu a uploadat documente.</p>
+                                </>
+                            ) : (analyzing || !pollExhausted) ? (
+                                <>
+                                    <h3 style={{ margin: '0 0 8px 0', color: '#374151' }}>Analiza AI este în curs...</h3>
+                                    <p style={{ color: '#6b7280', margin: 0 }}>
+                                        Briefing-ul apare automat aici când e gata (câteva zeci de secunde).
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <h3 style={{ margin: '0 0 8px 0', color: '#374151' }}>Analiza nu a putut fi generată</h3>
+                                    <p style={{ color: '#6b7280', margin: '0 0 16px 0' }}>Poți încerca să o lansezi manual.</p>
+                                    <button className="btn-primary" onClick={handleReanalyze} disabled={analyzing}>
+                                        {analyzing ? 'Se analizează...' : 'Lansează analiza AI'}
+                                    </button>
+                                </>
                             )}
                         </div>
                     )}
@@ -431,22 +482,46 @@ function ShipmentDetailPage() {
                                     if (value === null || value === 'N/A' || value === '') return null;
                                     const label = fieldLabels[key] || key.replace(/_/g, ' ');
                                     const isLong = String(value).length > 80;
-                                    return (
-                                        <div key={key} className={`form-field ${isLong ? 'full-width' : ''}`}>
-                                            <label>{label}</label>
-                                            {isLong ? (
-                                                <textarea value={value} onChange={(e) => handleFieldChange(key, e.target.value)} rows={3} />
-                                            ) : (
-                                                <input type="text" value={value} onChange={(e) => handleFieldChange(key, e.target.value)} />
-                                            )}
-                                        </div>
-                                    );
+                                   return (
+                                            <div key={key} className={`form-field ${isLong ? 'full-width' : ''}`}>
+                                                <label>{label}</label>
+                                                {isLong ? (
+                                                    <textarea value={value} onChange={(e) => handleFieldChange(key, e.target.value)} rows={3} />
+                                                ) : (
+                                                    <input type="text" value={value} onChange={(e) => handleFieldChange(key, e.target.value)} />
+                                                )}
+                                                {key === 'marfa_descriere' && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate('/dashboard/taric', { state: { initialDescription: value } })}
+                                                        style={{
+                                                            marginTop: '8px',
+                                                            padding: '6px 14px',
+                                                            fontSize: '13px',
+                                                            background: '#1976d2',
+                                                            color: 'white',
+                                                            border: 'none',
+                                                            borderRadius: '4px',
+                                                            cursor: 'pointer',
+                                                            alignSelf: 'flex-start'
+                                                        }}
+                                                    >
+                                                        Sugereaza cod TARIC →
+                                                    </button>
+                                                )}
+                                            </div>
+                                        );
                                 })}
                             </div>
                         </>
                     )}
                 </div>
             )}
+            {activeTab === 'chat' && (
+            <div className="card" style={{ padding: 0 }}>
+                <ChatPanel shipmentId={parseInt(shipmentId)} />
+            </div>
+)}
         </div>
     );
 }

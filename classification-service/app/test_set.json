@@ -1,0 +1,49 @@
+[
+  {"description_ro": "Rulmenti axiali cu role conice pentru utilaje industriale", "expected_code": "8482200000", "category": "masini"},
+  {"description_ro": "Pompe hidraulice cu pistoane axiale pentru circuit de inalta presiune", "expected_code": "8413603100", "category": "masini"},
+  {"description_ro": "Invertoare solare fotovoltaice trifazate on-grid 10kW pentru sisteme rezidentiale", "expected_code": "8504408500", "category": "electrice"},
+  {"description_ro": "Motoare electrice asincrone trifazate cu rotorul in scurtcircuit, putere 5kW", "expected_code": "8501522000", "category": "electrice"},
+  {"description_ro": "Alternatoare pentru incarcare baterie autoturisme diesel", "expected_code": "8511500000", "category": "electrice"},
+  {"description_ro": "Cabluri coaxiale ecranate echipate cu conectori BNC pentru transmisie date", "expected_code": "8544200000", "category": "electrice"},
+  {"description_ro": "Microprocesoare si controllere integrate pentru placi de baza electronice", "expected_code": "8542319000", "category": "electronice"},
+  {"description_ro": "Transformatoare electrice de putere cu dielectric liquid sub 650 kVA", "expected_code": "8504210000", "category": "electrice"},
+  {"description_ro": "Acumulatori Litiu-Ion (LiFePO4) pentru stocarea energiei", "expected_code": "8507600000", "category": "electrice"},
+  {"description_ro": "Wireless routers for digital data communication networks", "expected_code": "8517620000", "category": "electronice"},
+
+  {"description_ro": "Discuri de frana ventilate din otel pentru punti autoturisme", "expected_code": "8708309100", "category": "auto"},
+  {"description_ro": "Bare de protectie fata (bumpere) din plastic pentru caroserie auto", "expected_code": "8708109000", "category": "auto"},
+  {"description_ro": "Amortizoare pentru sistemul de suspensie spate vehicule rutiere", "expected_code": "8708803500", "category": "auto"},
+  {"description_ro": "Radiatoare de racire a motorului termic pentru autovehicule", "expected_code": "8708913500", "category": "auto"},
+  {"description_ro": "Cutii de viteze manuale cu 5 trepte pentru ansamblu transmisie auto", "expected_code": "8708405000", "category": "auto"},
+
+  {"description_ro": "Grinzi din lemn de rasinoase (molid) ecarisate pentru structuri", "expected_code": "4407129000", "category": "lemn"},
+  {"description_ro": "Panouri din fibre de lemn tip MDF melaminat cu grosime de 18mm", "expected_code": "4411149000", "category": "lemn"},
+  {"description_ro": "Pardoseli din lemn stratificat multistrat tip parchet pentru interior", "expected_code": "4418750000", "category": "lemn"},
+  {"description_ro": "Mese si console din lemn masiv de stejar destinate pentru living", "expected_code": "9403601000", "category": "mobilier"},
+  {"description_ro": "Scaune din lemn tapitate cu materiale textile pentru sufragerie", "expected_code": "9401610000", "category": "mobilier"},
+
+  {"description_ro": "Tevi rigide din PVC utilizate pentru instalatii sanitare si scurgeri", "expected_code": "3917231000", "category": "plastice"},
+  {"description_ro": "Folie stretch din polietilena transparenta pentru paletizare", "expected_code": "3920102400", "category": "plastice"},
+  {"description_ro": "Profile din policlorura de vinil (PVC) pentru rame de ferestre", "expected_code": "3916200000", "category": "plastice"},
+  {"description_ro": "Cutii, lazi si containere din plastic rezistent pentru transport", "expected_code": "3923109000", "category": "plastice"},
+
+  {"description_ro": "Suruburi filetate din otel carbon cu cap hexagonal", "expected_code": "7318157500", "category": "metal"},
+  {"description_ro": "Table laminate la cald din otel nealiat cu grosime mai mare de 10mm", "expected_code": "7208512000", "category": "metal"},
+  {"description_ro": "Tevi sudate longitudinal din otel inoxidabil pentru fluide", "expected_code": "7306402000", "category": "metal"},
+  {"description_ro": "Structuri si confectii metalice uzinate din otel pentru hale", "expected_code": "7308905900", "category": "metal"},
+
+  {"description_ro": "Tricouri tricotate din bumbac 100% cu maneca scurta pentru barbati", "expected_code": "6109100000", "category": "textile"},
+  {"description_ro": "Jachete si hanorace cu fermoar realizate din fibre sintetice poliester", "expected_code": "6201401000", "category": "textile"},
+  {"description_ro": "Pantaloni tip denim (blue jeans) pentru femei si domnisoare", "expected_code": "6204623100", "category": "textile"},
+  {"description_ro": "Lenjerii de pat imprimate confectionate din tesatura de bumbac", "expected_code": "6302210000", "category": "textile"},
+
+  {"description_ro": "Boabe de cafea verde arabica neprajita si decafeinizata", "expected_code": "0901220000", "category": "alimente"},
+  {"description_ro": "Ciocolata cu lapte si crema de alune sub forma de tablete", "expected_code": "1806321000", "category": "alimente"},
+  {"description_ro": "Vin rosu sec de masa in sticle de 0.75L", "expected_code": "2204214200", "category": "bauturi"},
+  {"description_ro": "Ulei de masline extravirgin obtinut direct prin presare la rece", "expected_code": "1509200000", "category": "alimente"},
+
+  {"description_ro": "Multimetre electronice digitale portabile pentru masurat tensiunea", "expected_code": "9030331000", "category": "instrumente"},
+  {"description_ro": "Senzori industriali electronici pentru masurarea presiunii in conducte", "expected_code": "9026202000", "category": "instrumente"},
+  {"description_ro": "Manometre mecanice cu cadran destinate monitorizarii presiunii gazului", "expected_code": "9026204000", "category": "instrumente"},
+  {"description_ro": "Termometre digitale medicale cu infrarosu pentru masurarea temperaturii", "expected_code": "9025192000", "category": "instrumente"}
+]

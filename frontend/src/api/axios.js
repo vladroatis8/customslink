@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+// baseURL gol = same-origin: cererile merg catre serverul de unde s-a incarcat pagina.
+// Asta permite accesul de pe orice device din retea (cross-machine deployment).
 const API = axios.create({
-    baseURL: 'http://localhost'
+    baseURL: ''
 });
 
 // La fiecare request, adaugă token-ul JWT în header

@@ -14,23 +14,23 @@ import org.springframework.web.client.RestTemplate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * Comunicare cu Google Gemini API.
  *
- * Doua operatii:
- *   - analyzeFile(path, type)        -> trimite un PDF/imagine, primeste JSON cu date
- *   - generateBriefing(json, count)  -> primeste JSON-ul combinat, returneaza text-rezumat
+ * PASUL 1 (un singur apel per dosar): toate documentele unui dosar se trimit
+ * intr-UN SINGUR request multimodal, iar Gemini returneaza un singur JSON cu
+ *   { "extractedFields": {...}, "briefingText": "..." }
  *
- * Daca Gemini esueaza din orice motiv (rate limit, timeout, JSON invalid),
- * metoda arunca RuntimeException — utilizatorul va vedea eroare si va reincerca.
+ * Metoda care face asta — analyzeShipmentBundle(...) — o adaugi tu (vezi mesajul).
+ * Helperele de mai jos (call, buildGenerationConfig, guessMime) sunt folosite de ea.
  */
 @Service
 public class GeminiService {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiService.class);
 
-    // Limita de tokens pentru raspuns. Daca o ridici, eviti truncherea pe documente complexe.
     private static final int MAX_OUTPUT_TOKENS = 16384;
 
     private final RestTemplate restTemplate = new RestTemplate();
@@ -43,61 +43,86 @@ public class GeminiService {
     private String model;
 
     /**
-     * Trimite un fisier (PDF/imagine) la Gemini si cere extragerea datelor in JSON.
+     * UN SINGUR apel: trimite toate documentele dosarului si cere inapoi
+     * un singur JSON cu { "extractedFields": {...}, "briefingText": "..." }.
      */
-    public String analyzeFile(Path filePath, String documentType) {
+    public String analyzeShipmentBundle(List<Path> files, List<String> types) {
         try {
-            byte[] bytes = Files.readAllBytes(filePath);
-            String base64 = Base64.getEncoder().encodeToString(bytes);
-            String mime = guessMime(filePath.toString());
+            ObjectNode root = mapper.createObjectNode();
+            ArrayNode contents = mapper.createArrayNode();
+            ObjectNode content = mapper.createObjectNode();
+            ArrayNode parts = mapper.createArrayNode();
 
-            log.info("Trimit la Gemini: {} ({}, {} KB)",
-                    filePath.getFileName(), documentType, bytes.length / 1024);
+            // Cate un "part" pentru fiecare fisier (base64), in ordine
+            for (int i = 0; i < files.size(); i++) {
+                Path f = files.get(i);
+                byte[] bytes = Files.readAllBytes(f);
+                String base64 = Base64.getEncoder().encodeToString(bytes);
 
-            String requestBody = buildFileRequest(base64, mime, buildExtractionPrompt(documentType));
-            String rawResponse = call(requestBody);
-            return cleanJsonResponse(rawResponse);
+                ObjectNode filePart = mapper.createObjectNode();
+                ObjectNode inlineData = mapper.createObjectNode();
+                inlineData.put("mime_type", guessMime(f.toString()));
+                inlineData.put("data", base64);
+                filePart.set("inline_data", inlineData);
+                parts.add(filePart);
+
+                log.info("Atasat la bundle: {} ({})", f.getFileName(), types.get(i));
+            }
+
+            // Ultimul "part": promptul text
+            ObjectNode textPart = mapper.createObjectNode();
+            textPart.put("text", buildBundlePrompt(types));
+            parts.add(textPart);
+
+            content.set("parts", parts);
+            contents.add(content);
+            root.set("contents", contents);
+            root.set("generationConfig", buildGenerationConfig());
+
+            String requestBody = mapper.writeValueAsString(root);
+            return cleanJsonResponse(call(requestBody));
 
         } catch (Exception e) {
-            log.error("Eroare Gemini pentru {}: {}", filePath.getFileName(), e.getMessage());
+            log.error("Eroare Gemini (bundle): {}", e.getMessage());
             throw new RuntimeException("Eroare Gemini: " + e.getMessage(), e);
         }
     }
 
     /**
-     * Cere lui Gemini sa genereze un text-rezumat profesional din datele extrase.
+     * Promptul: descrie ce documente sunt si cere structura JSON dorita.
      */
-    public String generateBriefing(String allExtractedData, int docCount) {
-        String prompt = """
-            Esti un asistent expert pentru comisionari vamali din Romania.
+    private String buildBundlePrompt(List<String> types) {
+        return """
+            Esti un expert in comert international si vama din Romania.
+            Primesti %d documente din ACELASI dosar (tipuri: %s).
+            Documentele pot fi in orice limba (romana, engleza, germana, franceza, italiana, turca).
+            Analizeaza-le IMPREUNA si coreleaza informatiile intre ele.
 
-            Am analizat %d documente dintr-un dosar de import/export.
-            Mai jos sunt datele extrase (JSON).
+            Returneaza UN SINGUR obiect JSON valid, cu EXACT aceste doua chei:
+            {
+              "extractedFields": { ... },
+              "briefingText": "..."
+            }
 
-            Genereaza un BRIEFING PROFESIONAL in limba romana, structurat clar:
-            - Cine trimite, ce marfa, de unde, catre cine
-            - Parti implicate (expeditor, destinatar, cu CUI/VAT daca exista)
-            - Descrierea marfii, greutati, numar colete
-            - Valoare, moneda, conditii de livrare (incoterms)
-            - Transport (mod, vehicul, CMR)
-            - Ce informatii lipsesc sau trebuie verificate manual
+            Reguli pentru "extractedFields":
+            - TOATE valorile sunt STRING-uri simple (nu obiecte, nu array-uri).
+            - Chei separate cu prefix comun, in romana, cu underscore:
+              expeditor_nume, expeditor_adresa, expeditor_cui, expeditor_tara,
+              destinatar_nume, destinatar_adresa, destinatar_cui, destinatar_tara,
+              greutate_bruta_kg, greutate_neta_kg, valoare_totala, moneda,
+              nr_colete, tara_origine, tara_destinatie, incoterms, cod_taric,
+              nr_cmr, vehicul, nr_document, data_document, marfa_descriere.
+            - Daca sunt mai multe articole, combina descrierea intr-un singur string cu "; ".
+            - NU include chei pentru care nu ai gasit date. NU inventa nimic.
 
-            Fii concis si profesional. Returneaza DOAR textul briefing-ului,
-            fara JSON, fara markdown (NU folosi ** sau * sau # — text simplu).
-
-            Date extrase:
-            %s
-            """.formatted(docCount, allExtractedData);
-
-        try {
-            String requestBody = buildTextRequest(prompt);
-            return call(requestBody);
-        } catch (Exception e) {
-            log.error("Eroare la generarea briefing-ului: {}", e.getMessage());
-            throw new RuntimeException("Eroare Gemini: " + e.getMessage(), e);
-        }
+            Reguli pentru "briefingText":
+            - Text profesional in romana: cine trimite, ce marfa, de unde, catre cine;
+              parti implicate (cu CUI/VAT daca exista); marfa, greutati, colete;
+              valoare, moneda, incoterms; transport (mod, vehicul, CMR);
+              ce informatii lipsesc sau trebuie verificate manual.
+            - Text simplu, fara markdown (fara **, fara #).
+            """.formatted(types.size(), String.join(", ", types));
     }
-
     /**
      * Verifica daca API-ul e disponibil. Folosit de endpoint-ul /ai/status.
      */
@@ -139,7 +164,8 @@ public class GeminiService {
     }
 
     /**
-     * Curata raspunsul JSON: scoate ```json ... ``` daca Gemini il returneaza in markdown.
+     * Plasa de siguranta: daca totusi vine cu ```json ... ```, il curatam.
+     * Cu responseMimeType=application/json de obicei nu mai e nevoie.
      */
     private String cleanJsonResponse(String text) {
         return text
@@ -149,113 +175,20 @@ public class GeminiService {
                 .trim();
     }
 
-    // ==================== PROMPT-URI ====================
-
-    /**
-     * Prompt pentru extragerea datelor dintr-un document.
-     * Cere chei SIMPLE (string-uri, nu obiecte) ca sa evitam [object Object] in UI.
-     */
-    private String buildExtractionPrompt(String documentType) {
-        return """
-            Esti un expert in comert international si vama.
-            Analizeaza acest document de tip %s.
-            Documentul poate fi in orice limba (romana, engleza, germana, franceza, italiana, turca).
-
-            Extrage TOATE informatiile relevante pe care le gasesti.
-
-            REGULI STRICTE pentru JSON-ul returnat:
-            1. TOATE valorile trebuie sa fie STRING-uri simple (nu obiecte, nu array-uri).
-            2. Daca un concept are mai multe parti (ex. expeditorul are nume + adresa + CUI),
-               foloseste chei SEPARATE cu prefix comun:
-               - expeditor_nume, expeditor_adresa, expeditor_cui, expeditor_tara
-               - destinatar_nume, destinatar_adresa, destinatar_cui, destinatar_tara
-            3. Foloseste nume de chei CONSISTENTE, cu underscore, in romana:
-               - greutate_bruta_kg, greutate_neta_kg
-               - valoare_totala (moneda merge in camp separat)
-               - moneda (ex: "EUR", "USD", "RON")
-               - nr_colete, tara_origine, tara_destinatie, incoterms
-               - cod_taric, nr_cmr, vehicul, nr_document, data_document
-               - marfa_descriere (descriere text simplu)
-            4. Daca sunt mai multe articole, combina descrierea intr-un singur string
-               separat cu "; " (ex: "Profile aluminiu 100kg; Piese metalice 50kg").
-            5. NU include campuri pentru care nu ai gasit date.
-            6. NU inventa nimic — doar ce vezi clar in document.
-            7. Valorile numerice ca string (ex: "660" nu 660).
-
-            Returneaza DOAR un JSON valid. Fara markdown, fara text in jur.
-            """.formatted(documentType);
-    }
-
-    // ==================== CONSTRUIRE REQUEST ====================
-
-    /**
-     * Request pentru fisier (PDF/imagine) + prompt text.
-     */
-    private String buildFileRequest(String base64, String mime, String prompt) {
-        try {
-            ObjectNode root = mapper.createObjectNode();
-            ArrayNode contents = mapper.createArrayNode();
-            ObjectNode content = mapper.createObjectNode();
-            ArrayNode parts = mapper.createArrayNode();
-
-            // Partea 1: fisierul codificat base64
-            ObjectNode filePart = mapper.createObjectNode();
-            ObjectNode inlineData = mapper.createObjectNode();
-            inlineData.put("mime_type", mime);
-            inlineData.put("data", base64);
-            filePart.set("inline_data", inlineData);
-            parts.add(filePart);
-
-            // Partea 2: prompt-ul text
-            ObjectNode textPart = mapper.createObjectNode();
-            textPart.put("text", prompt);
-            parts.add(textPart);
-
-            content.set("parts", parts);
-            contents.add(content);
-            root.set("contents", contents);
-            root.set("generationConfig", buildGenerationConfig());
-
-            return mapper.writeValueAsString(root);
-        } catch (Exception e) {
-            throw new RuntimeException("Eroare construire request: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Request doar cu text (folosit pentru briefing).
-     */
-    private String buildTextRequest(String prompt) {
-        try {
-            ObjectNode root = mapper.createObjectNode();
-            ArrayNode contents = mapper.createArrayNode();
-            ObjectNode content = mapper.createObjectNode();
-            ArrayNode parts = mapper.createArrayNode();
-
-            ObjectNode textPart = mapper.createObjectNode();
-            textPart.put("text", prompt);
-            parts.add(textPart);
-
-            content.set("parts", parts);
-            contents.add(content);
-            root.set("contents", contents);
-            root.set("generationConfig", buildGenerationConfig());
-
-            return mapper.writeValueAsString(root);
-        } catch (Exception e) {
-            throw new RuntimeException("Eroare construire request: " + e.getMessage());
-        }
-    }
+    // ==================== CONFIG GENERARE ====================
 
     /**
      * Setarile pentru generare:
-     *   - temperature 0.1 = raspunsuri consistente, putin "creative"
-     *   - maxOutputTokens 16384 = suficient pentru documente complexe
+     *   - temperature 0.1 = raspunsuri consistente
+     *   - maxOutputTokens 16384 = suficient pentru extractedFields + briefing
+     *   - responseMimeType application/json = FORTEAZA raspuns JSON valid
+     *     (asa scapam de markdown si de parsari fragile)
      */
     private ObjectNode buildGenerationConfig() {
         ObjectNode config = mapper.createObjectNode();
         config.put("temperature", 0.1);
         config.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
+        config.put("responseMimeType", "application/json");
         return config;
     }
 

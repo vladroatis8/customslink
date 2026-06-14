@@ -14,6 +14,9 @@ import ro.customslink.document_service.model.AiSuggestion;
 import ro.customslink.document_service.model.Document;
 import ro.customslink.document_service.service.DocumentService;
 import ro.customslink.document_service.service.GeminiService;
+import ro.customslink.document_service.event.AnalysisPublisher;
+import org.springframework.http.HttpEntity;
+import org.springframework.web.client.RestTemplate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,12 +33,22 @@ public class DocumentController {
     private final DocumentService documentService;
     private final GeminiService geminiService;
 
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    @Value("${classification.service.url}")
+    private String classificationServiceUrl;
+
     @Value("${document.upload-dir}")
     private String uploadDir;
 
-    public DocumentController(DocumentService documentService, GeminiService geminiService) {
+    private final AnalysisPublisher analysisPublisher;
+
+    public DocumentController(DocumentService documentService,
+                              GeminiService geminiService,
+                              AnalysisPublisher analysisPublisher) {
         this.documentService = documentService;
         this.geminiService = geminiService;
+        this.analysisPublisher = analysisPublisher;
     }
 
     // ====================================================================
@@ -152,17 +165,10 @@ public class DocumentController {
     // POST /documents/analyze/{shipmentId}
     // ====================================================================
     @PostMapping("/analyze/{shipmentId}")
-    public ResponseEntity<AiSuggestion> analyze(@PathVariable Long shipmentId) {
-        try {
-            return ResponseEntity.ok(documentService.analyzeShipment(shipmentId));
-        } catch (Exception e) {
-            log.error("Eroare analiză: {}", e.getMessage());
-            return ResponseEntity.internalServerError()
-                    .body(AiSuggestion.builder()
-                            .shipmentId(shipmentId)
-                            .briefing("EROARE: " + e.getMessage())
-                            .build());
-        }
+    public ResponseEntity<?> analyze(@PathVariable Long shipmentId) {
+        analysisPublisher.publish(shipmentId);                 // doar pune jobul pe coada
+        return ResponseEntity.accepted()                        // 202 — raspuns instant
+                .body(Map.of("status", "IN_ANALIZA", "shipmentId", shipmentId));
     }
 
     // ====================================================================
@@ -197,5 +203,61 @@ public class DocumentController {
                 "provider", "Google Gemini",
                 "message", ok ? "Gemini API conectat" : "Gemini API indisponibil"
         ));
+    }
+    // ====================================================================
+    // CLASIFICARE TARIC — proxy catre classification-service (Python)
+    // POST /documents/classify-taric
+    // body: {"description": "laptop portabil sub 10kg"}
+    // raspuns: [{"code":"...","description":"...","score":0.42}, ...]
+    // ====================================================================
+    @PostMapping("/classify-taric")
+    public ResponseEntity<?> classifyTaric(@RequestBody Map<String, String> body) {
+        String description = body.get("description");
+        if (description == null || description.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Campul 'description' e obligatoriu."));
+        }
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, String>> request = new HttpEntity<>(
+                    Map.of("description", description), headers);
+
+            ResponseEntity<List> response = restTemplate.postForEntity(
+                    classificationServiceUrl + "/classify",
+                    request,
+                    List.class);
+
+            return ResponseEntity.ok(response.getBody());
+        } catch (Exception e) {
+            log.error("Eroare la apelul classification-service: {}", e.getMessage());
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Serviciul de clasificare nu raspunde: " + e.getMessage()));
+        }
+    }
+
+    // ====================================================================
+    // CALCULATOR TAXE VAMALE — proxy catre classification-service
+    // POST /documents/calculate-tariff
+    // ====================================================================
+    @PostMapping("/calculate-tariff")
+    public ResponseEntity<?> calculateTariff(@RequestBody Map<String, Object> body) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    classificationServiceUrl + "/calculate-tariff",
+                    request,
+                    Map.class);
+
+            return ResponseEntity.ok(response.getBody());
+        } catch (Exception e) {
+            log.error("Eroare la apelul /calculate-tariff: {}", e.getMessage());
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Calculatorul nu raspunde: " + e.getMessage()));
+        }
     }
 }

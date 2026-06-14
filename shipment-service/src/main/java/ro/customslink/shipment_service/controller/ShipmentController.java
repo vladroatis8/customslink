@@ -45,6 +45,16 @@ public class ShipmentController {
                         .body(Map.of("error", "Dosar negasit cu ID: " + id)));
     }
 
+    // Apel INTERN (notification-service): citeste dosarul pentru SMS/notificari.
+    // Permis fara token in SecurityConfig; blocat extern in nginx.
+    @GetMapping("/internal/{id}")
+    public ResponseEntity<?> getShipmentInternal(@PathVariable Long id) {
+        return shipmentService.getShipmentById(id)
+                .map(s -> ResponseEntity.ok((Object) s))
+                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "Dosar negasit cu ID: " + id)));
+    }
+
     // Creare dosar nou
     @PostMapping
     public ResponseEntity<?> createShipment(@RequestBody ShipmentEntity shipment) {

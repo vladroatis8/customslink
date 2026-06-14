@@ -27,6 +27,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
                 // Toate endpoint-urile cer autentificare
+                .requestMatchers("/users/internal/**").permitAll()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session

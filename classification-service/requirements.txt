@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+sentence-transformers
+psycopg2-binary
+pgvector
+deep-translator
+numpy

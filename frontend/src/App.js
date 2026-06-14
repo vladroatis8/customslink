@@ -18,6 +18,8 @@ import ClientShipmentForm from './pages/ClientShipmentForm';
 import ClientShipmentDetail from './pages/ClientShipmentDetail';
 import AllShipmentsPage from './pages/AllShipmentsPage';
 import ProfilePage from './pages/ProfilePage';
+import TaricSearchPage from './pages/TaricSearchPage';
+import TariffCalculatorPage from './pages/TariffCalculatorPage';
 
 function DashboardRouter() {
     const { user } = useAuth();
@@ -70,6 +72,12 @@ function App() {
                     } />
                     <Route path="/dashboard/client/:clientId/shipment/edit/:shipmentId" element={
                         <ProtectedRoute><Layout><ShipmentForm /></Layout></ProtectedRoute>
+                    } />
+                    <Route path="/dashboard/taric" element={
+                        <ProtectedRoute><Layout><TaricSearchPage /></Layout></ProtectedRoute>
+                    } />
+                    <Route path="/dashboard/calculator" element={
+                        <ProtectedRoute><Layout><TariffCalculatorPage /></Layout></ProtectedRoute>
                     } />
                     
                     {/* ===== RUTA PROFIL — disponibila pentru ambele roluri ===== */}

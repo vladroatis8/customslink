@@ -19,7 +19,9 @@ function LoginPage() {
     const [tempToken, setTempToken] = useState('');
     const [qrCodeImage, setQrCodeImage] = useState('');
     useEffect(() => {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    localStorage.removeItem('userId');
 }, []);
 
     // ===== PASUL 1: Username + Parola =====

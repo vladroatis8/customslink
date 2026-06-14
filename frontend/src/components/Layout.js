@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 import './Layout.css';
 
 function Layout({ children }) {
@@ -65,6 +66,26 @@ function Layout({ children }) {
                                 </svg>
                                 <span>Toate dosarele</span>
                             </button>
+
+                            <button
+                                className={`nav-item ${isActive('/dashboard/taric') ? 'active' : ''}`}
+                                onClick={() => navigate('/dashboard/taric')}
+                            >
+                                <svg viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd"/>
+                                </svg>
+                                <span>Cauta cod TARIC</span>
+                            </button>
+
+                            <button
+                                className={`nav-item ${isActive('/dashboard/calculator') ? 'active' : ''}`}
+                                onClick={() => navigate('/dashboard/calculator')}
+                            >
+                                <svg viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M5 2a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V4a2 2 0 00-2-2H5zm3 5a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1zm-1 4a1 1 0 011-1h4a1 1 0 110 2H8a1 1 0 01-1-1zm0 3a1 1 0 011-1h4a1 1 0 110 2H8a1 1 0 01-1-1z" clipRule="evenodd"/>
+                                </svg>
+                                <span>Calculator taxe</span>
+                            </button>
                         </>
                     )}
 
@@ -112,6 +133,7 @@ function Layout({ children }) {
 
             {/* Continut principal */}
             <main className="main-content">
+                {user?.role === 'CLIENT' && <NotificationBell />}
                 {children}
             </main>
         </div>
