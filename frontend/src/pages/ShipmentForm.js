@@ -10,29 +10,14 @@ function ShipmentForm() {
     const isEdit = Boolean(shipmentId);
 
     const [loading, setLoading] = useState(false);
-
     const [form, setForm] = useState({
         type: 'IMPORT',
         goodsDescription: '',
-        tariffCode: '',
-        countryOfOrigin: '',
-        countryOfDestination: 'România',
-        declaredValue: '',
-        currency: 'EUR',
-        grossWeight: '',
-        netWeight: '',
-        packagesCount: '',
-        transportMode: 'RUTIER',
-        transportDocumentRef: '',
-        customsOffice: '',
-        mrnNumber: '',
         notes: ''
     });
 
     useEffect(() => {
-        if (isEdit) {
-            loadShipment();
-        }
+        if (isEdit) loadShipment();
     }, [shipmentId]);
 
     const loadShipment = async () => {
@@ -41,18 +26,6 @@ function ShipmentForm() {
             setForm({
                 type: data.type || 'IMPORT',
                 goodsDescription: data.goodsDescription || '',
-                tariffCode: data.tariffCode || '',
-                countryOfOrigin: data.countryOfOrigin || '',
-                countryOfDestination: data.countryOfDestination || 'România',
-                declaredValue: data.declaredValue || '',
-                currency: data.currency || 'EUR',
-                grossWeight: data.grossWeight || '',
-                netWeight: data.netWeight || '',
-                packagesCount: data.packagesCount || '',
-                transportMode: data.transportMode || 'RUTIER',
-                transportDocumentRef: data.transportDocumentRef || '',
-                customsOffice: data.customsOffice || '',
-                mrnNumber: data.mrnNumber || '',
                 notes: data.notes || ''
             });
         } catch (error) {
@@ -69,17 +42,8 @@ function ShipmentForm() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-
         try {
-            const payload = {
-                ...form,
-                clientId: parseInt(clientId),
-                declaredValue: form.declaredValue ? parseFloat(form.declaredValue) : null,
-                grossWeight: form.grossWeight ? parseFloat(form.grossWeight) : null,
-                netWeight: form.netWeight ? parseFloat(form.netWeight) : null,
-                packagesCount: form.packagesCount ? parseInt(form.packagesCount) : null
-            };
-
+            const payload = { ...form, clientId: parseInt(clientId) };
             if (isEdit) {
                 await updateShipment(shipmentId, payload);
                 toast.success('Dosar actualizat cu succes');
@@ -109,7 +73,6 @@ function ShipmentForm() {
             </div>
 
             <form onSubmit={handleSubmit}>
-                {/* Tip operatiune */}
                 <div className="card">
                     <h2 className="card-title">Tip operațiune</h2>
                     <div className="form-grid">
@@ -120,14 +83,9 @@ function ShipmentForm() {
                                 <option value="EXPORT">Export</option>
                             </select>
                         </div>
-                        <div className="form-field">
-                            <label>Birou vamal</label>
-                            <input type="text" name="customsOffice" value={form.customsOffice} onChange={handleChange} placeholder="ex: Biroul Vamal Satu Mare" />
-                        </div>
                     </div>
                 </div>
 
-                {/* Marfa */}
                 <div className="card">
                     <h2 className="card-title">Descrierea mărfii</h2>
                     <div className="form-grid">
@@ -137,87 +95,19 @@ function ShipmentForm() {
                                 name="goodsDescription"
                                 value={form.goodsDescription}
                                 onChange={handleChange}
-                                placeholder="Descrierea detaliată a mărfii..."
+                                placeholder="Descrierea mărfii (titlul dosarului)..."
                                 rows={3}
                                 required
                             />
                         </div>
-                        <div className="form-field">
-                            <label>Cod tarifar TARIC</label>
-                            <input type="text" name="tariffCode" value={form.tariffCode} onChange={handleChange} placeholder="ex: 8471.30.00" />
-                        </div>
-                        <div className="form-field">
-                            <label>Țara de origine</label>
-                            <input type="text" name="countryOfOrigin" value={form.countryOfOrigin} onChange={handleChange} placeholder="ex: China" />
-                        </div>
-                        <div className="form-field">
-                            <label>Țara de destinație</label>
-                            <input type="text" name="countryOfDestination" value={form.countryOfDestination} onChange={handleChange} />
-                        </div>
                     </div>
                 </div>
 
-                {/* Valoare si greutate */}
-                <div className="card">
-                    <h2 className="card-title">Valoare și greutate</h2>
-                    <div className="form-grid">
-                        <div className="form-field">
-                            <label>Valoare declarată</label>
-                            <input type="number" step="0.01" name="declaredValue" value={form.declaredValue} onChange={handleChange} placeholder="0.00" />
-                        </div>
-                        <div className="form-field">
-                            <label>Monedă</label>
-                            <select name="currency" value={form.currency} onChange={handleChange}>
-                                <option value="EUR">EUR</option>
-                                <option value="USD">USD</option>
-                                <option value="RON">RON</option>
-                                <option value="GBP">GBP</option>
-                            </select>
-                        </div>
-                        <div className="form-field">
-                            <label>Greutate brută (kg)</label>
-                            <input type="number" step="0.01" name="grossWeight" value={form.grossWeight} onChange={handleChange} placeholder="0.00" />
-                        </div>
-                        <div className="form-field">
-                            <label>Greutate netă (kg)</label>
-                            <input type="number" step="0.01" name="netWeight" value={form.netWeight} onChange={handleChange} placeholder="0.00" />
-                        </div>
-                        <div className="form-field">
-                            <label>Număr colete</label>
-                            <input type="number" name="packagesCount" value={form.packagesCount} onChange={handleChange} placeholder="0" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Transport */}
-                <div className="card">
-                    <h2 className="card-title">Transport</h2>
-                    <div className="form-grid">
-                        <div className="form-field">
-                            <label>Mod transport</label>
-                            <select name="transportMode" value={form.transportMode} onChange={handleChange}>
-                                <option value="RUTIER">Rutier</option>
-                                <option value="MARITIM">Maritim</option>
-                                <option value="AERIAN">Aerian</option>
-                                <option value="FEROVIAR">Feroviar</option>
-                            </select>
-                        </div>
-                        <div className="form-field">
-                            <label>Ref. document transport (CMR/B/L/AWB)</label>
-                            <input type="text" name="transportDocumentRef" value={form.transportDocumentRef} onChange={handleChange} placeholder="ex: CMR-2026-001234" />
-                        </div>
-                        <div className="form-field">
-                            <label>MRN</label>
-                            <input type="text" name="mrnNumber" value={form.mrnNumber} onChange={handleChange} placeholder="Se completează după depunere" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Note */}
                 <div className="card">
                     <h2 className="card-title">Note</h2>
                     <div className="form-field full-width">
-                        <textarea name="notes" value={form.notes} onChange={handleChange} placeholder="Observații, detalii suplimentare..." rows={3} />
+                        <textarea name="notes" value={form.notes} onChange={handleChange}
+                            placeholder="Observații, detalii suplimentare..." rows={3} />
                     </div>
                 </div>
 

@@ -226,8 +226,17 @@ public class DocumentService {
         return count;
     }
 
-    // ==================== QUERY-URI ====================
-
+    public Optional<AiSuggestion> updateExtractedData(Long shipmentId, Map<String, Object> fields) {
+    return aiSuggestionRepository.findByShipmentId(shipmentId).map(ai -> {
+        try {
+            ai.setDateExtrase(mapper.writeValueAsString(fields));
+        } catch (Exception e) {
+            throw new RuntimeException("JSON invalid: " + e.getMessage(), e);
+        }
+        return aiSuggestionRepository.save(ai);
+    });
+    }
+    
     public List<Document> getDocumentsByShipmentId(Long shipmentId) {
         return documentRepository.findByShipmentId(shipmentId);
     }

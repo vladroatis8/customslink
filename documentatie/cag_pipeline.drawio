@@ -1,0 +1,33 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="CAG analiza documente" id="cag-pipeline">
+    <mxGraphModel dx="1000" dy="600" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1150" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="docs" value="Documentele dosarului&#10;(factură, CMR, certificate;&#10;PDF / scan-uri, mai multe limbi)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="llm" value="Model de limbaj multimodal&#10;(fereastră de context + atenție)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6f2ea;strokeColor=#2e7d4f;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="380" y="110" width="240" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="struct" value="Date structurate&#10;(perechi cheie–valoare:&#10;expeditor, valoare, monedă, …)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdf3e0;strokeColor=#b9770e;" vertex="1" parent="1">
+          <mxGeometry x="760" y="70" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="brief" value="Briefing&#10;(rezumat profesional în română)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdf3e0;strokeColor=#b9770e;" vertex="1" parent="1">
+          <mxGeometry x="760" y="185" width="220" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="note" value="Contextul (documentele) este furnizat integral la fiecare cerere — &lt;b&gt;context-augmented generation&lt;/b&gt;, fără stocare în cache." style="text;html=1;align=center;fontColor=#555555;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="300" y="300" width="420" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ed1" value="context complet" style="endArrow=block;html=1;" edge="1" parent="1" source="docs" target="llm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed2" style="endArrow=block;html=1;" edge="1" parent="1" source="llm" target="struct"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed3" style="endArrow=block;html=1;" edge="1" parent="1" source="llm" target="brief"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

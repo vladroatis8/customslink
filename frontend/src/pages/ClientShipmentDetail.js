@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getShipmentById } from '../api/shipments';
 import { getDocuments, uploadDocuments, downloadDocument } from '../api/documents';
-import { updateShipmentStatus } from '../api/shipments';
 import { toast } from 'react-toastify';
 import './AdminPages.css';
 import ChatPanel from '../components/ChatPanel';
@@ -71,11 +70,6 @@ function ClientShipmentDetail() {
             // în ce folder să salveze: incarcate/import/X/ sau incarcate/export/X/
             await uploadDocuments(shipmentId, newFiles, shipment.type);
 
-            // AUTO: dacă dosarul era DOCUMENTE_INCOMPLETE, revine la ÎN LUCRU
-            if (shipment.status === 'DOCUMENTE_INCOMPLETE') {
-                await updateShipmentStatus(shipmentId, 'IN_LUCRU');
-                setShipment(prev => ({ ...prev, status: 'IN_LUCRU' }));
-            }
             toast.success('Documente uploadate cu succes!');
             setNewFiles([]);
             loadData();

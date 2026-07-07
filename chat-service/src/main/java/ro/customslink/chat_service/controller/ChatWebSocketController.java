@@ -9,6 +9,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.stereotype.Controller;
 import ro.customslink.chat_service.entity.ChatMessage;
 import ro.customslink.chat_service.service.ChatService;
+import ro.customslink.chat_service.security.OwnershipService;
 
 import java.security.Principal;
 import java.util.Map;
@@ -27,6 +28,7 @@ public class ChatWebSocketController {
 
     private final ChatService chatService;
     private final SimpMessagingTemplate broker;
+    private final OwnershipService ownershipService;
 
     @MessageMapping("/chat.send")
     public void send(@Payload Map<String, Object> payload, Principal principal) {
@@ -42,6 +44,10 @@ public class ChatWebSocketController {
         if (payload.get("shipmentId") == null || payload.get("content") == null) return;
 
         Long shipmentId = ((Number) payload.get("shipmentId")).longValue();
+        if (!role.equals("ADMIN") && !ownershipService.ownsShipment(senderId, shipmentId)) {
+            log.warn("WS send respins: userId={} nu detine shipmentId={}", senderId, shipmentId);
+            return;
+        }
         String content = ((String) payload.get("content")).trim();
         String senderName = (String) payload.getOrDefault("senderName", "User " + senderId);
 

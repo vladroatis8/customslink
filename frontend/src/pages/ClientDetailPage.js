@@ -15,7 +15,23 @@ const STATUS_LABELS = {
     'ANULAT': { label: 'Anulat', color: '#dc2626', bg: '#fee2e2' }
 };
 
-const ALL_STATUSES = Object.keys(STATUS_LABELS);
+// Oglinda functiei de tranzitie δ din backend (ShipmentService.TRANZITII).
+// Dropdown-ul ofera doar starile-succesor valide, ca sa nu propuna tranzitii
+// pe care serverul le respinge oricum.
+const TRANZITII = {
+    'NOU': ['IN_LUCRU', 'ANULAT'],
+    'IN_LUCRU': ['DOCUMENTE_INCOMPLETE', 'DEPUS', 'ANULAT'],
+    'DOCUMENTE_INCOMPLETE': ['IN_LUCRU', 'ANULAT'],
+    'DEPUS': ['LIBER_DE_VAMA', 'ANULAT'],
+    'LIBER_DE_VAMA': ['FINALIZAT', 'ANULAT'],
+    'FINALIZAT': [],
+    'ANULAT': []
+};
+
+// Tranzitii dirijate de documente: au preconditie de date si se fac DOAR prin
+// fluxul dedicat (LRN -> DEPUS, MRN -> LIBER_DE_VAMA, document final -> FINALIZAT).
+// Nu le oferim in dropdown-ul de status manual.
+const DOAR_PRIN_FLUX = ['DEPUS', 'LIBER_DE_VAMA', 'FINALIZAT'];
 
 function ClientDetailPage() {
     const { id } = useParams();
@@ -170,7 +186,7 @@ function ClientDetailPage() {
                                                         style={{ color: statusInfo.color, background: statusInfo.bg }}
                                                         onClick={(e) => e.stopPropagation()}
                                                     >
-                                                        {ALL_STATUSES.map(st => (
+                                                        {[s.status, ...(TRANZITII[s.status] || []).filter(st => !DOAR_PRIN_FLUX.includes(st))].map(st => (
                                                             <option key={st} value={st}>{STATUS_LABELS[st].label}</option>
                                                         ))}
                                                     </select>

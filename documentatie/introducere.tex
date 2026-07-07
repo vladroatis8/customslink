@@ -1,0 +1,41 @@
+\chapter{Introducere}\label{ch:intro}
+\pagestyle{fancy}
+
+Comerțul internațional de mărfuri este însoțit, la fiecare trecere a unei frontiere, de o serie de formalități vamale obligatorii. Firmele care importă sau exportă apelează, de regulă, la un comisionar vamal. Acesta este un intermediar autorizat, care reprezintă importatorul sau exportatorul în relația cu autoritatea vamală și care se ocupă, în numele clientului, de întocmirea și depunerea declarațiilor vamale, de încadrarea mărfurilor și de îndeplinirea formalităților
+necesare pentru ca acestea să poată trece legal frontiera. Practic, el traduce o operațiune comercială în limbajul și documentele cerute de vamă și răspunde pentru corectitudinea lor. Activitatea comisionarului presupune interpretarea documentelor comerciale și de transport, încadrarea corectă a mărfii într-un cod tarifar, calcularea taxelor datorate statului și urmărirea
+fiecărui dosar până la finalizarea operațiunii. Este o muncă în care volumul de documente este mare, termenele sunt strânse, iar greșelile au un cost real, atât financiar, cât și legal.
+
+Cea mai dificilă parte a acestei activități este încadrarea tarifară. Nomenclatorul TARIC, folosit la nivelul Uniunii Europene, cuprinde zeci de mii de coduri organizate ierarhic, iar alegerea codului potrivit pentru o marfă descrisă în limbaj comercial cere experiență și timp. Descrierea din factură
+rareori coincide cu formularea oficială din nomenclator, astfel încât comisionarul trebuie să facă legătura între cele două. O încadrare greșită duce la un calcul greșit al taxelor și poate atrage sancțiuni, ceea ce face ca precizia să fie esențială în întreaga operațiune.
+
+Furnizorul descrie marfa în termeni comerciali, adesea într-o limbă străină și cu denumiri de produs proprii, în timp ce
+nomenclatorul folosește o terminologie tehnică, standardizată. Comisionarul trebuie să traducă, de fiecare dată, dintr-un registru în altul, iar pentru mărfuri neobișnuite sau aflate la limita dintre două categorii această traducere nu este deloc evidentă. La aceasta se adaugă faptul că rata de taxă depinde și de țara de origine, prin regimul general și prin eventualele acorduri preferențiale, ceea ce complică suplimentar calculul.
+
+Sistemele vamale oficiale, atât cele naționale, cât și cele europene, sunt concentrate pe depunerea și procesarea declarațiilor, nu pe organizarea muncii interne a comisionarului. În practică, acesta lucrează cu instrumente separate, cu e-mailuri, fișiere de calcul, căutări manuale în nomenclator și
+evidențe proprii ale stării dosarelor. Fragmentarea aceasta face procesul lent, predispus la erori și greu de urmărit, mai ales atunci când se lucrează simultan cu multe dosare și mai mulți clienți. Informația despre un dosar ajunge să fie prezentă în mai multe locuri, iar trecerea unui dosar dintr-o etapă în alta depinde în mare parte de memoria și disciplina operatorului.
+
+Un comisionar care lucrează cu zeci de dosare deschise în paralel are nevoie să vadă rapid unde s-a ajuns cu fiecare, ce documente lipsesc și ce urmează de făcut, fără a naviga mai multe aplicații și fișiere. Lipsa unui loc unic în care să se adune dosarul, documentele, încadrarea, calculul taxelor și discuția cu
+clientul transformă o muncă deja tehnică într-una mai obositoare, în care o parte din efort se consumă pe coordonare.
+
+Lucrarea de față pornește de la această problemă și propune o aplicație web gândită ca un instrument intern de lucru pentru comisionar. Aplicația nu înlocuiește sistemele vamale oficiale, ci vine pe lângă ele, sprijinind organizarea și accelerarea etapelor care preced și însoțesc depunerea declarației. Accentul cade pe comisionar, ca utilizator principal, clientul având un rol secundar, de a deschide dosare și de a urmări stadiul acestora. Scopul este reducerea muncii repetitive și adunarea într-un singur loc a instrumentelor de care operatorul are
+nevoie zilnic.
+
+Aplicația a fost proiectată ca un sistem distribuit, format din mai multe microservicii independente și acoperă întregul ciclu de viață al unui dosar. Fluxul de lucru este structurat pe stări bine definite, de la deschiderea dosarului până la finalizarea vămuirii, cu reguli care împiedică avansarea unui dosar
+înainte de a avea condițiile necesare. Documentele încărcate sunt analizate automat, iar din ele se generează un rezumat care ajută la înțelegerea rapidă a conținutului. Pentru încadrarea tarifară,
+aplicația oferă o căutare a codului după o descriere în limbaj natural și un calculator care determină taxa vamală și TVA-ul, pe baza cursului valutar oficial și a regulilor de origine. La
+acestea se adaugă comunicarea în timp real cu clientul dar și cu un asistent de inteligență artificială asociat dosarului, alături de un set de măsuri de securitate.
+
+Din punct de vedere tehnic, tema se încadrează în domeniul sistemelor distribuite și al aplicațiilor web, cu elemente de regăsire semantică a informației și de integrare a unor servicii de inteligență artificială. Lucrarea este orientată spre proiectarea și implementarea unei soluții funcționale. Alegerea unei arhitecturi distribuite, cu servicii separate pentru autentificare, gestiunea dosarelor, documente, notificări, chat și clasificare, permite ca fiecare parte să fie dezvoltată, pornită și la nevoie, scalată independent, izolând totodată datele
+la nivelul fiecărei componente. Modulul de clasificare tarifară este doar una dintre componente, alături de fluxul de lucru, de asistența oferită la citirea documentelor, de comunicare și de securitate, iar echilibrul dintre acestea reflectă arhitectura unei aplicații adaptate într-un context de afaceri.
+
+În ultimii ani, partea oficială a vămuirii s-a mutat tot mai mult în format electronic, prin
+sistemele naționale și europene de depunere și procesare a declarațiilor. Munca de pregătire a
+comisionarului a rămas însă, în bună măsură, una manuală, bazată pe experiența personală și pe
+instrumente de uz general. În paralel, progresele recente în prelucrarea limbajului natural și în
+regăsirea semantică fac posibilă asistarea tocmai a etapelor care înainte țineau exclusiv de om, cum
+ar fi înțelegerea unui document sau potrivirea unei descrieri comerciale cu un cod din nomenclator.
+Această lucrare pornește de la observația că astfel de tehnici, combinate cu o organizare clară a
+fluxului de lucru, pot fi aduse într-un instrument practic, folosit de un comisionar în activitatea
+de zi cu zi, și explorează cum pot fi ele integrate într-un mod util și controlabil.
+
+În continuare, lucrarea prezintă contextul și tehnologiile utilizate, obiectivele urmărite și arhitectura soluției, apoi detaliile de implementare. Capitolele următoare tratează testarea și validarea rezultatelor, precum și manualul de instalare și utilizare, iar ultimul capitol adună concluziile și direcțiile de dezvoltare ulterioară.

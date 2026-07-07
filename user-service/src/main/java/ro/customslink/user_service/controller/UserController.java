@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import ro.customslink.user_service.entity.UserEntity;
 import ro.customslink.user_service.service.UserService;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 import java.util.Map;
 
@@ -18,15 +19,19 @@ public class UserController {
 
     private final UserService userService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public List<UserEntity> getAllUsers() {
         return userService.getAllUsers();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/clients")
     public List<UserEntity> getAllClients() {
         return userService.getAllClients();
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getUserById(@PathVariable Long id) {
@@ -37,12 +42,20 @@ public class UserController {
     }
 
     @GetMapping("/by-auth/{authId}")
-    public ResponseEntity<?> getUserByAuthId(@PathVariable Long authId) {
-        return userService.getUserByAuthId(authId)
-                .map(user -> ResponseEntity.ok((Object) user))
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("error", "User negasit cu authId: " + authId)));
-    }
+    public ResponseEntity<?> getUserByAuthId(@PathVariable Long authId, Authentication authentication) {
+            boolean isAdmin = authentication.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            Long myAuthId = (Long) authentication.getPrincipal();
+            if (!isAdmin && !authId.equals(myAuthId)) {
+                return ResponseEntity.status(403).body(Map.of("error", "Acces interzis"));
+            }
+            return userService.getUserByAuthId(authId)
+                    .map(user -> ResponseEntity.ok((Object) user))
+                    .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                            .body(Map.of("error", "User negasit cu authId: " + authId)));
+        }
+
+    @PreAuthorize("hasRole('ADMIN')")
 
     @PostMapping
     public ResponseEntity<?> createUser(@RequestBody UserEntity user) {
@@ -55,6 +68,8 @@ public class UserController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+
     @PutMapping("/{id}")
     public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody UserEntity newDetails) {
         try {
@@ -66,6 +81,7 @@ public class UserController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteUser(@PathVariable Long id) {
         if (userService.deleteUser(id)) {
@@ -121,6 +137,13 @@ public class UserController {
                     .body(Map.of("error", e.getMessage()));
         }
     }
+    @GetMapping("/internal/by-auth/{authId}")
+    public ResponseEntity<?> getUserByAuthIdInternal(@PathVariable Long authId) {
+        return userService.getUserByAuthId(authId)
+                .map(u -> ResponseEntity.ok((Object) u))
+                .orElse(ResponseEntity.status(404).body(Map.of("error", "User negasit cu authId: " + authId)));
+    }
+
     @GetMapping("/internal/{id}/phone")
     public ResponseEntity<?> getPhoneInternal(@PathVariable Long id) {
         return userService.getUserById(id)

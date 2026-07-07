@@ -1,0 +1,73 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Cazuri de utilizare" id="usecase-customslink">
+    <mxGraphModel dx="1000" dy="880" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="840" pageHeight="880" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="sys" value="Sistemul CustomsLink" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=14;fillColor=none;strokeColor=#666666;spacingTop=8" vertex="1" parent="1">
+          <mxGeometry x="300" y="40" width="320" height="820" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client" value="Client" style="shape=umlActor;html=1;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="80" y="180" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="comis" value="Comisionar" style="shape=umlActor;html=1;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="80" y="560" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="twilio" value="Furnizor SMS&#10;(Twilio)" style="shape=umlActor;html=1;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;fontColor=#b03a3a;strokeColor=#b03a3a" vertex="1" parent="1">
+          <mxGeometry x="720" y="380" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gemini" value="Model de limbaj&#10;(Gemini)" style="shape=umlActor;html=1;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;fontColor=#7b4397;strokeColor=#7b4397" vertex="1" parent="1">
+          <mxGeometry x="720" y="635" width="50" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc1" value="UC1: Autentificare și gestionarea contului" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="70" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" value="UC2: Gestionarea dosarelor de transport" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="155" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" value="UC3: Gestionarea documentelor" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="240" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" value="UC4: Comunicare prin chat" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="325" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" value="UC5: Primirea notificărilor" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" value="UC6: Administrarea clienților" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="495" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" value="UC7: Prelucrarea dosarului prin stări" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="580" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" value="UC8: Analiza documentelor cu AI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="665" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" value="UC9: Încadrare tarifară și calcul taxe" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;" vertex="1" parent="1">
+          <mxGeometry x="320" y="750" width="280" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_c1" style="endArrow=none;html=1;" edge="1" parent="1" source="client" target="uc1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_c2" style="endArrow=none;html=1;" edge="1" parent="1" source="client" target="uc2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_c3" style="endArrow=none;html=1;" edge="1" parent="1" source="client" target="uc3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_c4" style="endArrow=none;html=1;" edge="1" parent="1" source="client" target="uc4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_c5" style="endArrow=none;html=1;" edge="1" parent="1" source="client" target="uc5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e_m1" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m2" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m3" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m4" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m6" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m7" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc7"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m8" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_m9" style="endArrow=none;html=1;" edge="1" parent="1" source="comis" target="uc9"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e_t5" style="endArrow=none;html=1;strokeColor=#b03a3a;" edge="1" parent="1" source="twilio" target="uc5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_g8" style="endArrow=none;html=1;strokeColor=#7b4397;" edge="1" parent="1" source="gemini" target="uc8"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

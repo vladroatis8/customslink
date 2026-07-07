@@ -32,7 +32,7 @@ public class AuthService {
         AuthUser newUser = AuthUser.builder()
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(request.getRole().toUpperCase())
+                .role("CLIENT")
                 .totpSecret(totpSecret)
                 .mfaEnabled(true)
                 .mfaVerified(false)
@@ -63,10 +63,7 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Username sau parola incorecta");
         }
-        if (user.isMfaEnabled()) {
-                String token = jwtService.generateToken(user);
-                return new LoginStepOneResponse(false, token, "Login reusit (MFA skip dev)", false, null);
-                        }
+       
         if (user.isMfaEnabled()) {
             String tempToken = jwtService.generateTempMfaToken(user);
 

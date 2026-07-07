@@ -12,9 +12,11 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import ro.customslink.shipment_service.security.JwtAuthFilter;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -29,6 +31,7 @@ public class SecurityConfig {
                 // Apeluri INTERNE service-to-service (notification-service citeste dosarul
                 // pentru SMS/notificari) fara token. Blocate extern in nginx.
                 .requestMatchers("/shipments/internal/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session

@@ -5,7 +5,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ro.customslink.shipment_service.entity.ShipmentEntity;
+import ro.customslink.shipment_service.security.UserLookup;
 import ro.customslink.shipment_service.service.ShipmentService;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.Map;
@@ -17,32 +20,57 @@ import java.util.Map;
 public class ShipmentController {
 
     private final ShipmentService shipmentService;
-
+    private final UserLookup userLookup;
     // Toate dosarele (pt admin)
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public List<ShipmentEntity> getAllShipments() {
         return shipmentService.getAllShipments();
     }
 
-    // Dosarele unui client specific
+    // Dosarele unui client specific —  clientul vede DOAR dosarele lui, adminul pe oricare.
     @GetMapping("/client/{clientId}")
-    public List<ShipmentEntity> getShipmentsByClient(@PathVariable Long clientId) {
-        return shipmentService.getShipmentsByClientId(clientId);
+    public ResponseEntity<?> getShipmentsByClient(@PathVariable Long clientId, Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!isAdmin) {
+            Long authId = (Long) auth.getPrincipal();          // authId din token
+            Long myClientId = userLookup.resolveClientId(authId); // traducere -> id user-service
+            if (myClientId == null || !myClientId.equals(clientId)) {
+                return ResponseEntity.status(403).body(Map.of("error", "Acces interzis"));
+            }
+        }
+        return ResponseEntity.ok(shipmentService.getShipmentsByClientId(clientId));
     }
 
     // Dosare filtrate dupa status
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/status/{status}")
     public List<ShipmentEntity> getShipmentsByStatus(@PathVariable String status) {
         return shipmentService.getShipmentsByStatus(status.toUpperCase());
     }
 
-    // Un dosar specific
+    // Un dosar specific clientul vede DOAR dosarul lui, adminul pe oricare.
     @GetMapping("/{id}")
-    public ResponseEntity<?> getShipmentById(@PathVariable Long id) {
-        return shipmentService.getShipmentById(id)
-                .map(s -> ResponseEntity.ok((Object) s))
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("error", "Dosar negasit cu ID: " + id)));
+    public ResponseEntity<?> getShipmentById(@PathVariable Long id, Authentication auth) {
+        var shipmentOpt = shipmentService.getShipmentById(id);
+        if (shipmentOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "Dosar negasit cu ID: " + id));
+        }
+        ShipmentEntity shipment = shipmentOpt.get();
+
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin) {
+            Long authId = (Long) auth.getPrincipal();
+            Long myClientId = userLookup.resolveClientId(authId);
+            if (myClientId == null || !myClientId.equals(shipment.getClientId())) {
+                return ResponseEntity.status(403).body(Map.of("error", "Acces interzis"));
+            }
+        }
+        return ResponseEntity.ok(shipment);
     }
 
     // Apel INTERN (notification-service): citeste dosarul pentru SMS/notificari.
@@ -68,6 +96,7 @@ public class ShipmentController {
     }
 
     // Actualizare dosar
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateShipment(@PathVariable Long id, @RequestBody ShipmentEntity newDetails) {
         try {
@@ -79,7 +108,7 @@ public class ShipmentController {
         }
     }
 
-    // Schimbare status (endpoint dedicat - mai curat decat PUT cu tot obiectul)
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{id}/status")
     public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String newStatus = body.get("status");
@@ -96,6 +125,7 @@ public class ShipmentController {
     }
 
     // Stergere dosar
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteShipment(@PathVariable Long id) {
         if (shipmentService.deleteShipment(id)) {

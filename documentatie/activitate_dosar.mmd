@@ -1,0 +1,19 @@
+%% Activitate: prelucrarea unui dosar de transport (fluxul din 5.3)
+%% Editabil in https://mermaid.live -> export PDF/PNG/SVG
+flowchart TD
+    A([Start]) --> B[Client: creeaza dosar si incarca documentele initiale]
+    B --> C[Comisionar: preia dosarul - IN_LUCRU]
+    C --> D[Analiza automata a documentelor]
+    D --> E{Documente complete?}
+    E -- Nu --> F[DOCUMENTE_INCOMPLETE]
+    F --> G[Client: incarca actele lipsa]
+    G --> C
+    E -- Da --> H[Comisionar: pregateste declaratia, completeaza LRN]
+    H --> I[DEPUS]
+    I --> J{Declaratie acceptata - MRN?}
+    J -- Nu --> I
+    J -- Da --> K[LIBER_DE_VAMA]
+    K --> L[Comisionar: incarca declaratia finala]
+    L --> M[Notificare client: SMS + in-app]
+    M --> N[FINALIZAT]
+    N --> Z([Stop])

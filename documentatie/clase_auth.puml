@@ -1,0 +1,86 @@
+@startuml clase_auth
+' Diagrama de clase — auth-service (CustomsLink)
+' Editabila in VSCode cu extensia "PlantUML" (preview: Alt+D), export PDF/PNG/SVG.
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #DAE8FC
+  BorderColor #6C8EBF
+}
+hide circle
+
+class AuthController {
+  + register(RegisterRequest)
+  + login(LoginRequest)
+  + verifyMfa(MfaVerifyRequest)
+  + changePassword(...)
+  + getQrCode(secret, username)
+}
+
+class AuthService {
+  - authUserRepository
+  - passwordEncoder
+  - jwtService
+  - totpService
+  --
+  + register(RegisterRequest)
+  + loginStepOne(LoginRequest)
+  + verifyMfaAndLogin(MfaVerifyRequest)
+  + changePassword(...)
+}
+
+class JwtService {
+  - secretKey
+  - expirationMs
+  --
+  + generateToken(AuthUser)
+  + generateTempMfaToken(AuthUser)
+  + isTokenValid(token)
+  + extractTokenType(token)
+  + extractUsername(token)
+}
+
+class TotpService {
+  - secretGenerator
+  - codeVerifier
+  --
+  + generateSecret()
+  + generateQrCodeUri(secret, user)
+  + verifyCode(secret, code)
+}
+
+interface AuthUserRepository #D5E8D4 {
+  + findByUsername(username)
+  + existsByUsername(username)
+}
+
+class AuthUser <<entity>> #FFE6CC {
+  - id : Long
+  - username : String
+  - password : String
+  - role : String
+  - totpSecret : String
+  - mfaEnabled : boolean
+  - mfaVerified : boolean
+}
+
+class JwtAuthFilter {
+  - jwtService
+  --
+  + doFilterInternal() : accepta doar ACCESS
+}
+
+class SecurityConfig {
+  + passwordEncoder() : BCrypt
+  + securityFilterChain() : STATELESS
+}
+
+AuthController --> AuthService
+AuthService --> JwtService
+AuthService --> TotpService
+AuthService --> AuthUserRepository
+AuthUserRepository ..> AuthUser
+JwtAuthFilter --> JwtService
+SecurityConfig ..> JwtAuthFilter
+@enduml

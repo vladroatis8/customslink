@@ -1,0 +1,223 @@
+\chapter{Studiu bibliografic}\label{ch:studiubib}
+
+\pagestyle{fancy}
+
+Digitalizarea activității comisionarului vamal nu este un teren nou. În jurul
+acelorași nevoi --- gestiunea dosarelor de transport, încadrarea tarifară a
+mărfurilor și pregătirea declarațiilor --- s-a format în ultimii ani o piață de
+software în continuă creștere, iar literatura de specialitate a produs, în
+paralel, numeroase prototipuri de asistare automată a încadrării tarifare.
+Pentru a situa aplicația propusă față de ceea ce există deja, capitolul de față
+trece în revistă soluțiile cele mai apropiate ca scop și funcționalitate,
+grupate în trei categorii: platformele integrate de automatizare vamală asistată
+de inteligență artificială, instrumentele dedicate exclusiv clasificării
+tarifare și abordările descrise în literatura academică. Suitele enterprise de
+\emph{Global Trade Management}, deși relevante ca termen de comparație, sunt
+tratate doar tangențial, întrucât se adresează unui alt tip de utilizator decât
+comisionarul individual vizat de această lucrare.
+
+\section{Direcții actuale în sistemele informatice vamale}
+
+Privite în ansamblu, sistemele informatice din domeniul vamal au trecut, în
+ultimii ani, de la simple unelte de stocare și completare a datelor către
+aplicații care îl asistă activ pe operator în munca lui. Schimbarea urmează, de
+fapt, câteva direcții mai largi din ingineria software aplicată în domenii
+reglementate strict. Le schițăm pe scurt aici, înainte de a intra în detaliul
+produselor concrete.
+
+\subsection{Omul în buclă: asistență, nu înlocuire}
+
+În domeniul vamal, o încadrare tarifară greșită sau un document lipsă pot atrage
+răspunderea comisionarului sau penalități pentru client. De aceea, direcția
+dominantă în cercetare nu este automatizarea completă, ci sistemele de tip
+\emph{human-in-the-loop}, în care omul rămâne în bucla de decizie~\cite{wu2022hitl}.
+Rolul algoritmilor nu e să înlocuiască expertul, ci să-i ușureze munca
+repetitivă: să adune informația împrăștiată și să i-o prezinte pe scurt, lăsând
+decizia finală --- și răspunderea --- tot la specialist. Astfel de sisteme sunt
+apreciate nu atât pentru acuratețea „în mod autonom”, cât pentru cât de mult
+reduc timpul și efortul operatorului; abordările recente de clasificare tarifară
+merg explicit pe acest principiu, sugerând coduri pe care omul le
+confirmă~\cite{lee2021}.
+
+\subsection{Decalajul dintre limbajul comercial și cel al catalogului}
+
+O a doua temă recurentă este distanța dintre felul în care clienții descriu
+marfa --- prin sinonime, jargon sau denumiri de brand --- și terminologia
+rigidă, tehnică, din nomenclatoarele oficiale precum TARIC. Căutarea clasică,
+după cuvinte exacte, ratează des legătura dintre cele două și îl obligă pe
+utilizator să cunoască dinainte structura legii tarifare. Cercetările recente
+arată că trecerea de la potrivirea pe cuvinte la reprezentări vectoriale ale
+textului (\emph{embeddings}), care prind \emph{sensul} descrierii, este o cale
+mult mai potrivită pentru a regăsi codul corect chiar și atunci când cuvintele
+nu coincid~\cite{reimers2019,sitisara2025}.
+
+\subsection{De la monolit la microservicii}
+
+Din punct de vedere arhitectural, sistemele vamale au fost mult timp aplicații
+monolitice mari, greu de adaptat la schimbări legislative sau la creșteri bruște
+de trafic. Lucrări recente din domeniu arată însă că arhitecturile distribuite,
+de tip \emph{cloud-native}, pe microservicii independente și izolate la nivel de
+date, se potrivesc mult mai bine acestor sisteme: aplicate la vămuire, ele permit
+urmărirea în timp real a transporturilor și automatizarea procesării dosarelor,
+scurtând semnificativ timpii de vămuire~\cite{fang2025}. Două avantaje le
+recomandă în special:
+
+\begin{enumerate}
+	\item \textbf{Izolarea defectelor:} indisponibilitatea temporară a unui modul
+	secundar (asistentul AI sau chatul) nu trebuie să blocheze funcțiile vitale,
+	precum trasabilitatea dosarelor.
+	\item \textbf{Scalarea independentă:} fiecare componentă poate fi scalată
+	separat, în funcție de cerere, astfel încât creșterile bruște de trafic să nu
+	afecteze întregul sistem.
+\end{enumerate}
+
+Aceste trei direcții --- asistarea operatorului, regăsirea pe sens și arhitectura
+distribuită --- conturează cadrul în care se înscrie aplicația propusă. Pe
+fundalul lor sunt prezentate, în continuare, soluțiile existente.
+
+\section{Platforme integrate de automatizare vamală asistată de AI}
+
+Cele mai apropiate de aplicația propusă sunt platformele care combină, într-un
+singur produs, procesarea inteligentă a documentelor, încadrarea mărfii și
+pregătirea declarației vamale. Reprezentantul cel mai avansat al acestei
+categorii este \emph{Digicust}~\cite{digicust}, descris de producător ca un
+„agent vamal'' bazat pe inteligență artificială, care acoperă întregul flux, de
+la preluarea documentelor până la generarea declarației: sistemul citește
+facturi, documente de transport (CMR), certificate și chiar e-mailuri de
+expediție printr-un mecanism de procesare inteligentă a documentelor (OCR
+combinat cu mai multe modele și extracție de tabele), extrage și validează
+datele, apoi le livrează gata de transmis către sistemele naționale de
+declarare (ATLAS, AES, NCTS). Producătorul revendică o acuratețe de aproximativ
+98\% la extracția datelor și expune fluxurile sale către agenți bazați pe modele
+de limbaj printr-un protocol dedicat, ceea ce arată cât de mult s-a deplasat
+acest segment către arhitecturi conduse de LLM-uri.
+
+O abordare asemănătoare propune \emph{iCustoms}~\cite{icustoms}, o platformă
+orientată în special spre piața britanică, care folosește procesarea
+inteligentă a documentelor și OCR pentru a transforma documentația dezordonată
+a unui transport în date structurate: documentele sunt clasificate automat,
+câmpurile-cheie sunt extrase și validate, iar marfa este încadrată tarifar de un
+modul propriu de clasificare. Spre deosebire de un simplu instrument de
+extracție, iCustoms oferă un spațiu de lucru centralizat în care comisionarul
+poate administra mai multe conturi de client și poate urmări în timp real
+starea declarațiilor, o filosofie foarte apropiată de cea a dosarului urmărit
+prin stări din aplicația propusă. În aceeași zonă se înscriu și
+\emph{customs4trade}, prin platforma CAS oferită ca serviciu în cloud, care
+automatizează transmiterea declarațiilor în mai mulți pași direct către
+autoritățile vamale, cu posibilitatea de a verifica și îmbogăți datele înainte
+de depunere~\cite{customs4trade}, precum și \emph{Magaya}, ce pune accent pe
+filtrarea declarațiilor și menținerea conformității pentru comisionari și case
+de expediții~\cite{magaya}.
+
+Trăsătura comună a acestor platforme este caracterul de produs comercial,
+livrat ca serviciu (SaaS), construit în jurul integrării cu sistemele oficiale
+de declarare dintr-o anumită jurisdicție și destinat unor operatori de volum.
+Ele rezolvă foarte bine partea de extracție și depunere, dar rămân, de regulă,
+soluții închise, costisitoare și greu de adaptat la nevoile unui birou mic de
+comisionariat sau la un context didactic.
+
+\section{Suite enterprise de Global Trade Management}
+
+La capătul superior al pieței se află suitele de \emph{Global Trade Management}
+--- SAP Global Trade Services, Thomson Reuters ONESOURCE Global Trade,
+Descartes și CargoWise --- destinate marilor corporații cu operațiuni de comerț
+internațional~\cite{onesource,descartes}. Acestea pun accentul pe conformitate la
+scară: screening-ul partenerilor față de listele de sancțiuni, gestiunea
+acordurilor de liber schimb și a regulilor de origine, controlul fiscal și
+auditul. ONESOURCE, de pildă, acoperă peste 750 de liste de persoane interzise
+și peste 500 de seturi de reguli de origine, integrându-se cu sistemele ERP de
+tip SAP S/4HANA sau Oracle~\cite{onesource}. Deși includ și module de încadrare
+tarifară, aceste platforme nu sunt comparabile, ca scop, cu aplicația propusă:
+ele deservesc departamente întregi de conformitate, presupun integrare ERP și un
+cost pe măsură, în vreme ce lucrarea de față vizează comisionarul ca utilizator
+direct, cu un instrument ușor de instalat și de folosit.
+
+\section{Instrumente dedicate clasificării tarifare}
+
+O a doua categorie relevantă o formează produsele care rezolvă strict problema
+încadrării tarifare, adică exact funcția modulului TARIC din aplicația propusă.
+\emph{Zonos Classify}~\cite{zonos} atribuie coduri HS pornind de la informații
+minime, uneori doar de la denumirea produsului, folosind modele de inteligență
+artificială capabile să proceseze până la 50\,000 de articole pe oră și să
+returneze, pe lângă cod, un scor de încredere și variante alternative ---
+mecanism util pentru semnalarea cazurilor incerte. \emph{Avalara} oferă, la
+rândul său, clasificare HS și HTS bazată pe o combinație de algoritmi de
+învățare automată și verificare umană~\cite{avalara}; relevant pentru această
+lucrare este faptul că Avalara a achiziționat \emph{3CE Technologies}, unul
+dintre pionierii sistemelor expert de clasificare tarifară, care „citește'' și
+interpretează descrieri comerciale formulate în limbaj natural~\cite{avalara}.
+Aceste instrumente demonstrează că direcția industriei coincide cu cea adoptată
+în aplicația propusă --- pornirea de la descrierea în cuvinte obișnuite a mărfii
+și întoarcerea unei liste de coduri candidate cu scor de încredere --- însă ele
+funcționează ca servicii izolate, separate de fluxul de lucru al dosarului și
+de comunicarea cu clientul.
+
+\section{Abordări din literatura academică}
+
+În literatura de specialitate, clasificarea automată a codurilor din Sistemul
+Armonizat este o temă tratată de aproape un deceniu, cu o evoluție clară a
+metodelor. Primele lucrări au folosit tehnici clasice de prelucrare a limbajului
+și de învățare automată: Ding și colaboratorii au propus o abordare de tip
+\emph{Background Net} pentru categorizarea automată a codurilor HS pornind de la
+descrierile din declarații, obținând o acuratețe de peste 90\% pe un capitol
+omogen, dar sensibil mai scăzută (în jur de 70\%) pe capitole cu vocabular
+eterogen~\cite{ding2015}. Altaheri și Shaalan au comparat mai mulți algoritmi
+clasici (Naive Bayes, arbori de decizie, păduri aleatoare, SVM) pe un set de
+date al vămii din Dubai, mașina cu vectori suport liniară atingând o acuratețe
+de 76,3\%~\cite{altaheri2020}. Limita comună a acestor metode este structura
+ierarhică și ambiguă a nomenclatorului tarifar, în care secțiuni învecinate
+împart adesea același vocabular.
+
+Generația următoare de lucrări a mutat accentul pe rețele neuronale și pe
+exploatarea ierarhiei codurilor. Chen și colaboratorii au reformulat problema ca
+o traducere automată neuronală cu pierdere ierarhică, atingând o acuratețe de
+circa 85\% pe milioane de expedieri~\cite{chen2021}, în timp ce abordarea
+dezvoltată împreună cu vama din Coreea, bazată pe regăsirea descrierilor
+similare, a obținut o acuratețe de 95,5\% atunci când se acceptă primele trei
+sugestii~\cite{lee2021}. Tot din această familie face parte și sistemul descris
+de Cuaya-Simbro și colaboratorii, care integrează modele de învățare profundă
+într-o aplicație web de asistare a comisionarului, demonstrând fezabilitatea
+unui instrument de încadrare folosit efectiv de utilizatori finali, nu doar a
+unui model evaluat în laborator~\cite{cuayasimbro2022}. Cele mai recente
+contribuții se apropie izbitor de soluția adoptată în această lucrare: Sitisara
+și colaboratorii propun în 2025 căutarea codurilor HS prin căutare semantică și
+reprezentări vectoriale ale cuvintelor, pentru a regăsi codul potrivit chiar și
+atunci când utilizatorul nu folosește terminologia exactă~\cite{sitisara2025},
+iar benchmark-ul HSCodeComp evaluează agenți de tip \emph{deep search} pe
+aplicarea regulilor ierarhice de clasificare~\cite{hscodecomp2025}. Această
+direcție --- regăsirea semantică a codurilor pe baza sensului, nu al cuvintelor
+exacte --- este exact principiul pe care îl folosește modulul de asistență
+tarifară al aplicației propuse.
+
+\section{Poziționarea soluției proprii}
+
+Din această panoramă se desprinde o observație importantă: pe piață, cele trei
+funcții esențiale --- automatizarea documentelor, încadrarea tarifară și
+gestiunea cazului --- sunt, de regulă, acoperite de produse \emph{diferite}.
+Platformele de procesare a documentelor (Digicust, iCustoms) excelează la
+extracție și depunere, instrumentele specializate (Zonos, Avalara, 3CE) rezolvă
+strict clasificarea, iar suitele enterprise (SAP GTS, ONESOURCE) se concentrează
+pe conformitate la scară corporativă. Toate sunt servicii comerciale închise,
+proiectate pentru operatori de volum și integrate cu anumite sisteme naționale
+de declarare.
+
+Aplicația propusă în această lucrare se diferențiază prin trei aspecte. În
+primul rând, ea \emph{unifică} în jurul noțiunii de dosar de transport ceea ce
+soluțiile existente oferă separat: workflow-ul de stări, analiza automată a
+documentelor printr-un model de limbaj, asistarea încadrării tarifare prin
+căutare semantică și comunicarea în timp real dintre comisionar și client.
+Această ultimă componentă --- un canal de chat persistent, dedicat fiecărui
+dosar --- lipsește aproape complet din produsele comerciale studiate, deși ea
+înlocuiește tocmai schimbul informal de e-mailuri care îngreunează astăzi munca
+comisionarului. În al doilea rând, modulul de asistență tarifară adoptă
+paradigma cea mai recentă din literatură --- regăsirea semantică pe baza
+reprezentărilor vectoriale --- în locul unui clasificator monolitic, prezentând
+operatorului o listă de coduri candidate și păstrând decizia finală în seama
+lui, conform principiului de a asista, nu de a înlocui, expertul uman. În al
+treilea rând, soluția este construită ca un sistem distribuit deschis, ușor de
+instalat și de adaptat, potrivit atât unui birou mic de comisionariat, cât și
+unui context didactic, spre deosebire de platformele comerciale costisitoare și
+greu de personalizat. Aplicația nu își propune să concureze cu suitele
+enterprise pe planul conformității la scară, ci să arate că funcțiile cu
+adevărat utile comisionarului individual pot fi reunite într-un instrument
+coerent, modern și accesibil.

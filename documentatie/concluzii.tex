@@ -1,0 +1,60 @@
+\chapter{Concluzii}
+\pagestyle{fancy}
+
+Lucrarea a pornit de la o nevoie practică din activitatea unui comisionar vamal, unde fluxul unui
+dosar de import sau export presupune pași repetitivi, documente care trebuie interpretate, o
+încadrare tarifară dificilă și o comunicare permanentă cu clientul. Aplicația nu înlocuiește
+sistemele vamale oficiale, ci vine pe lângă ele ca un instrument intern de lucru, orientat în primul
+rând către comisionar și mai puțin către client. Obiectivul a fost proiectarea și implementarea unei
+platforme web care să sprijine acest flux de la un capăt la altul, într-o arhitectură de sistem
+distribuit, iar acest obiectiv a fost atins.
+
+\subsection*{Contribuții}
+
+Contribuția principală este o platformă funcțională, construită ca un ansamblu de microservicii
+independente, fiecare cu baza sa de date, care comunică între ele prin apeluri HTTP sincrone și prin
+mesaje asincrone (RabbitMQ), în spatele unui gateway unic. Pe această fundație am implementat cei
+cinci piloni ai aplicației. Fluxul dosarului este modelat ca un automat finit, cu tranziții
+controlate și gărzi care împiedică avansarea unui dosar fără documentele justificative. Analiza
+documentelor și generarea unui briefing în limba română se fac automat, cu ajutorul unui model de
+inteligență artificială. Încadrarea tarifară se sprijină pe un modul de căutare semantică în
+nomenclatorul TARIC, în două etape, completat de un calculator care aplică cascada taxă vamală --
+TVA, cursul valutar oficial și regulile de origine. Comunicarea între comisionar și client se face
+printr-un serviciu de chat, iar securitatea este asigurată prin autentificare în doi pași, token-uri
+JWT și izolarea datelor la nivel de microserviciu. La acestea se adaugă o componentă de evaluare a
+modulului de clasificare, gândită să fie obiectivă și reproductibilă prin măsurarea acurateței de
+regăsire pe un eșantion aleatoriu din nomenclator, sub interogări degradate determinist.
+
+\subsubsection*{Analiza critică}
+
+Rezultatele arată că platforma își atinge scopul, dar fiecare pilon are limitele lui. Arhitectura
+distribuită aduce izolarea datelor și o oarecare robustețe, însă cu prețul unei complexități
+operaționale mai mari decât a unei aplicații monolitice echivalente, iar comunicarea rămâne mixtă,
+în parte sincronă, în parte asincronă, ceea ce nu decuplează complet serviciile. Fluxul de lucru
+modelat ca automat finit impune corect regulile de business, dar setul de stări este fixat în cod,
+astfel încât o schimbare de proces ar necesita intervenție în aplicație. Briefing-ul generat cu
+inteligență artificială scurtează timpul de citire a documentelor, însă calitatea lui depinde de un
+model extern, iar rezultatul nu este validat formal, comisionarul rămânând cel care verifică
+informația. În mod similar, modulul de clasificare TARIC funcționează într-un regim asistat, în care
+sistemul propune o listă scurtă din care comisionarul alege, iar evaluarea acurateței a fost una
+indicativă, pe un eșantion mic și cu interogări degradate determinist, nu un studiu la scară.
+Măsurile de securitate, autentificarea în doi pași, token-urile JWT și izolarea bazelor de date,
+acoperă nevoile de bază, dar unele simplificări asumate pe parcurs, cum ar fi existența unui singur
+administrator, ar trebui întărite pentru un mediu de producție. O limitare importantă pentru un
+instrument vamal ține de date, fiindcă nomenclatorul și ratele de taxă provin dintr-un set încărcat
+static, care nu se sincronizează automat cu sursele oficiale, actualizate frecvent, astfel încât
+corectitudinea calculelor depinde de re-încărcarea periodică a datelor. Tot o limitare de fond este
+maturitatea implementării, întrucât sistemul rulează ca instanțe unice pe o singură mașină, fără
+redundanță sau echilibrare de sarcină, și nu a fost testat în operare reală, cu comisionari și dosare
+din activitatea curentă, ceea ce face ca utilitatea practică să fie demonstrată la nivel de prototip,
+nu dovedită în producție. Nu în ultimul rând, mai multe
+funcționalități depind de servicii externe, ceea ce introduce o dependență de disponibilitatea
+acestora, atenuată doar parțial prin comportamentul de degradare grațioasă.
+
+\subsubsection*{Dezvoltări ulterioare}
+
+O direcție posibilă ar fi adăugarea unei componente de tip business intelligence, cu tablouri de bord și rapoarte peste datele acumulate din dosare, volume de import și export, taxe estimate, cele mai frecvente coduri tarifare sau țări de origine, care ar transforma datele operaționale în informații utile pentru deciziile comisionarului. Într-o formă mai avansată, această componentă ar putea include analiză predictivă, care să estimeze evoluția volumelor și a taxelor pe baza istoricului, și detectarea automată a anomaliilor, cum ar fi semnalarea dosarelor cu valori declarate atipice sau cu risc ridicat de eroare de încadrare, oferind comisionarului nu doar rapoarte, ci și avertizări proactive.
+
+Pe partea de performanță, timpul de răspuns ar putea fi îmbunătățit prin scalarea orizontală a serviciilor fără stare, rulate în mai multe instanțe în spatele gateway-ului, pentru a susține mai mulți utilizatori simultan, și prin memorarea (caching) rezultatelor frecvente, cum ar fi clasificările și calculele de taxe repetate, pentru a evita recalcularea lor.
+
+Per ansamblu, lucrarea arată că un flux real de comisionariat vamal poate fi susținut de o aplicație distribuită care combină automatizarea proceselor cu asistența bazată pe inteligență artificială, rămânând un punct de plecare pentru dezvoltări viitoare.

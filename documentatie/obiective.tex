@@ -1,0 +1,155 @@
+\chapter{Obiectivele proiectului}\label{ch:obiective}
+\pagestyle{fancy}
+
+\section{Tema de proiectare}
+
+Munca unui comisionar vamal înseamnă, pentru fiecare transport care trece o
+frontieră, întocmirea și urmărirea unui dosar: primirea documentelor de la
+client, verificarea lor, încadrarea mărfii într-un cod tarifar, calcularea taxelor aferente, comunicarea cu
+clientul și ținerea evidenței asupra stării în care se află fiecare transport.
+În practică, mare parte din acest flux se desfășoară prin e-mailuri, fișiere
+împrăștiate și verificări manuale. Rezultatul este un proces lent, greu de
+urmărit și expus erorilor: un document poate fi trecut cu vederea, o stare a
+dosarului poate rămâne neactualizată, iar încadrarea tarifară, făcută manual
+peste un nomenclator de zeci de mii de poziții, depinde în întregime de
+experiența operatorului.
+
+Tema proiectului este realizarea unei aplicații web care să digitalizeze acest
+flux de lucru și să-l asiste pe comisionar acolo unde munca este cea mai
+repetitivă sau predispusă la greșeli. În loc ca informația despre un transport
+să fie risipită între mai multe canale, ea este adunată într-un singur loc,
+structurată în jurul dosarului, accesibilă din browser și actualizată în timp
+real pe măsură ce transportul avansează.
+
+Aplicația este gândită ca un sistem distribuit, construit din mai multe
+microservicii independente, fiecare cu responsabilitatea și baza sa de date
+proprie: gestiunea utilizatorilor și a autentificării, administrarea dosarelor
+și a documentelor, comunicarea în timp real și asistarea încadrării tarifare.
+Aceste servicii sunt coordonate printr-un punct unic de acces (API Gateway) și
+sunt prezentate utilizatorului printr-o singură interfață web. Alegerea unei
+arhitecturi distribuite, în locul unei aplicații monolitice, nu este un scop în
+sine: ea permite ca fiecare responsabilitate a aplicației să fie dezvoltată,
+testată și scalată separat, izolează datele între componente și face ca o
+problemă apărută într-un serviciu să nu blocheze întregul sistem.
+
+În centrul aplicației stă noțiunea de \emph{dosar de transport}, care parcurge
+un flux de stări bine definit, de la momentul în care este creat și până la
+finalizarea vămuirii. Acest ciclu de viață, ilustrat în
+Figura~\ref{fig:flux}, oferă o evidență clară a stadiului în care se află
+fiecare transport: pe traseul normal, dosarul trece succesiv prin stările
+\emph{Nou}, \emph{În lucru}, \emph{Depus}, \emph{Liber de vamă} și
+\emph{Finalizat}, dar poate fi întors temporar la client atunci când
+documentele sunt incomplete sau poate fi anulat. Digitalizarea acestui flux
+asigură monitorizarea fiecărui dosar, în locul urmăririi informale
+prin e-mailuri.
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.95\textwidth]{figs/flux_stari.pdf}
+	\caption{Fluxul de stări al unui dosar de transport, de la crearea sa
+	(\emph{Nou}) până la \emph{Finalizat}, cu revenirea la client în cazul
+	documentelor incomplete și posibilitatea de anulare.}
+	\label{fig:flux}
+\end{figure}
+
+Pe lângă partea de gestiune propriu-zisă, aplicația integrează și câteva
+elemente de inteligență artificială, folosite acolo unde pot economisi cel mai
+mult timp operatorului. Documentele încărcate sunt analizate automat cu
+ajutorul unui model de limbaj, care extrage informațiile relevante și produce
+un scurt rezumat în limba română, astfel încât comisionarul să-și poată face
+rapid o imagine asupra dosarului fără a citi fiecare act în detaliu. La rândul
+său, încadrarea tarifară este sprijinită de un mecanism de căutare semantică,
+ce propune coduri TARIC potrivite pornind de la descrierea în cuvinte obișnuite
+a mărfii, lăsând însă decizia finală în seama operatorului.
+
+\section{Obiectivul principal}
+
+Obiectivul principal al proiectului este proiectarea și implementarea unei
+aplicații web distribuite pentru comisionari vamali, care să acopere întregul
+flux de lucru al unui dosar de transport și care să integreze instrumente de
+asistare automată (analiză de documente, sugerare de coduri tarifare și
+comunicare în timp real) menite să reducă efortul manual și riscul de eroare. Integrarea directă cu sistemele informatice ale autorităților vamale guvernamentale (sisteme de tip național sau european) nu face obiectul acestei lucrări, platforma fiind proiectată ca un sistem independent de management local.
+
+
+\section{Obiective specifice}
+
+Din obiectivul principal se desprind următoarele obiective specifice, fiecare
+corespunzând unui pilon funcțional al aplicației. Ele sunt formulate astfel încât
+să aibă un rezultat concret și verificabil, realizabil în cadrul lucrării:
+
+\begin{itemize}
+	\item \textbf{Automatizarea fluxului de lucru:} implementarea unui flux
+	digitalizat cu stări bine definite (\emph{Nou}, \emph{În lucru}, \emph{Depus},
+	\emph{Liber de vamă}, \emph{Finalizat}), astfel încât starea oricărui dosar să
+	fie vizibilă și trasabilă în orice moment, fără urmărirea informală prin
+	e-mail.
+
+	\item \textbf{Asistarea analizei documentelor:} integrarea unui model de
+	limbaj (Google Gemini) care, pentru fiecare document încărcat, să extragă
+	automat informațiile relevante și să genereze un rezumat în limba română,
+	reducând timpul necesar citirii manuale a actelor.
+
+	\item \textbf{Comunicarea în timp real:} realizarea unui canal de chat dedicat
+	fiecărui dosar, în care mesajele dintre comisionar și client să fie livrate
+	instantaneu, fără reîncărcarea paginii, și păstrate persistent pe durata
+	dosarului.
+
+	\item \textbf{Asistarea încadrării tarifare:} implementarea unui modul care,
+	pornind de la descrierea în cuvinte obișnuite a mărfii, să returneze o listă
+	ordonată de coduri TARIC candidate prin căutare semantică, însoțită de un
+	calculator al taxelor vamale aferente, decizia finală rămânând la operator.
+
+	\item \textbf{Securitatea datelor:} protejarea accesului prin autentificare în
+	doi factori (MFA/TOTP) și izolarea datelor prin câte o bază de date dedicată
+	fiecărui microserviciu, astfel încât fiecare utilizator să acceseze doar
+	informațiile la care are dreptul.
+\end{itemize}
+
+Aceste obiective sunt urmărite gradual, parcurgând etapele descrise în secțiunea
+următoare.
+
+\section{Etapele de realizare a proiectului}
+
+Pentru atingerea obiectivelor de mai sus, proiectul urmează o metodologie clasică
+de dezvoltare software, structurată pe cinci etape succesive. Fiecare etapă se
+sprijină pe rezultatele celei anterioare, marcând drumul de la înțelegerea
+problemei până la evaluarea soluției finale. Deși prezentate liniar, etapele se
+întrepătrund în practică: concluziile testării, de pildă, pot conduce la
+reluarea unor decizii de proiectare sau dezvoltare.
+
+\begin{enumerate}
+	\item \textbf{Studiu.} Etapa de documentare are rolul de a construi o
+	înțelegere solidă a domeniului și a contextului în care se înscrie tema. Se
+	studiază atât problema de rezolvat --- activitatea comisionarului vamal și
+	dificultățile ei reale ---, cât și soluțiile deja existente, comerciale și
+	academice. Scopul este de a delimita clar ce trebuie să realizeze aplicația
+	și de a identifica spațiul în care aceasta se poate diferenția, evitând
+	reinventarea unor soluții deja consacrate.
+
+	\item \textbf{Proiectare.} Pe baza cerințelor desprinse din studiu se
+	stabilește structura de ansamblu a aplicației, înainte de scrierea oricărei
+	linii de cod. Aici se decid arhitectura sistemului, împărțirea pe componente
+	și responsabilitățile fiecăreia, modul în care acestea comunică între ele,
+	precum și organizarea datelor. Tot acum se conturează fluxul principal pe
+	care îl parcurge informația prin aplicație, astfel încât deciziile tehnice
+	ulterioare să aibă un cadru coerent.
+
+	\item \textbf{Dezvoltare.} Etapa de implementare transformă proiectul în
+	produs funcțional. Componentele sunt construite treptat și integrate pe
+	măsură ce sunt finalizate, pornind de la funcționalitățile de bază și
+	adăugând progresiv pe cele de asistare. Dezvoltarea incrementală permite
+	verificarea timpurie a fiecărei părți și reduce riscul ca problemele să fie
+	descoperite abia la final.
+
+	\item \textbf{Testare.} Pe parcursul și la finalul dezvoltării, soluția este
+	verificată pentru a confirma că se comportă conform așteptărilor. Se
+	urmărește atât funcționarea corectă a fiecărei componente în parte, cât și a
+	fluxului complet, în condiții cât mai apropiate de cele reale, pentru a
+	scoate la iveală eventualele erori sau situații neacoperite.
+
+	\item \textbf{Evaluare.} În final, rezultatele obținute sunt analizate prin
+	raportare la obiectivele propuse inițial. Se apreciază în ce măsură soluția
+	răspunde nevoilor identificate, se evidențiază punctele forte și limitările
+	ei și se formulează direcții de îmbunătățire viitoare, închizând astfel bucla
+	dintre problema de pornire și soluția livrată.
+\end{enumerate}

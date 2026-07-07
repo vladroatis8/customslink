@@ -109,6 +109,19 @@ export const getAnalysis = async (shipmentId) => {
 };
 
 /**
+ * Intreaba AI despre un dosar (CAG simplu — context din ultima analiza).
+ */
+export const askAi = async (shipmentId, question) => {
+    const response = await API.post(`/documents/ask/${shipmentId}`, { question });
+    return response.data; // { answer, shipmentId }
+};
+
+export const updateAnalysis = async (shipmentId, fields) => {
+    const response = await API.put(`/documents/analysis/${shipmentId}`, fields);
+    return response.data;
+};
+
+/**
  * Listează documentele unui dosar.
  */
 export const getDocuments = async (shipmentId) => {

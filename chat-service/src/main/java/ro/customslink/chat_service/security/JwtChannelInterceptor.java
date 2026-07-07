@@ -11,6 +11,7 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
+import java.security.Principal;
 
 import java.util.List;
 
@@ -27,7 +28,7 @@ import java.util.List;
 public class JwtChannelInterceptor implements ChannelInterceptor {
 
     private final JwtTokenValidator jwtValidator;
-
+    private final OwnershipService ownershipService;
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(
@@ -64,6 +65,31 @@ public class JwtChannelInterceptor implements ChannelInterceptor {
                 log.debug("Eroare validare JWT la CONNECT WS: {}", e.getMessage());
             }
         }
+        if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            String destination = accessor.getDestination();
+            if (destination != null && destination.startsWith("/topic/shipments/")) {
+                Principal user = accessor.getUser();      // Principal-ul lipit la CONNECT
+                if (user == null) return null;            // neautentificat -> respinge
+                var auth = (UsernamePasswordAuthenticationToken) user;
+                Long authId = (Long) auth.getPrincipal();
+                boolean isAdmin = auth.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                if (!isAdmin) {
+                    Long shipmentId = parseShipmentId(destination);
+                    if (shipmentId == null || !ownershipService.ownsShipment(authId, shipmentId)) {
+                        log.warn("WS subscribe respins: userId={} dest={}", authId, destination);
+                        return null;   // respinge abonarea
+                    }
+                }
+            }
+        }
         return message;
+    }
+    private Long parseShipmentId(String destination) {
+        try {
+            return Long.parseLong(destination.substring("/topic/shipments/".length()));
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

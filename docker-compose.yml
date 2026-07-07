@@ -41,6 +41,8 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
     networks:
       - customs-network
 
@@ -92,8 +94,11 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      USER_SERVICE_URL: http://user-service:8080
     networks:
       - customs-network
+    ports:
+      - "8085:8080"
 
   document-postgres-db:
     image: postgres:15
@@ -122,6 +127,8 @@ services:
       CLASSIFICATION_SERVICE_URL: http://classification-service:8000
       RABBITMQ_HOST: rabbitmq
       JWT_SECRET: ${JWT_SECRET}
+      USER_SERVICE_URL: http://user-service:8080
+      SHIPMENT_SERVICE_URL: http://shipment-service:8080
     volumes:
       - ./documents-storage:/app/uploads
     networks:
@@ -152,6 +159,7 @@ services:
       RABBITMQ_HOST: rabbitmq
       SHIPMENT_SERVICE_URL: http://shipment-service:8080
       USER_SERVICE_URL: http://user-service:8080
+      JWT_SECRET: ${JWT_SECRET}
       TWILIO_SID: ${TWILIO_SID}
       TWILIO_TOKEN: ${TWILIO_TOKEN}
       TWILIO_FROM: ${TWILIO_FROM}
@@ -180,6 +188,8 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      USER_SERVICE_URL: http://user-service:8080
+      SHIPMENT_SERVICE_URL: http://shipment-service:8080
     networks:
       - customs-network
   
@@ -207,11 +217,14 @@ services:
       DB_PORT: 5432
       DB_NAME: classification_db
       DB_USER: postgres
-      DB_PASSWORD: tavi1234
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+
     volumes:
       - ./classification-service/app:/app/app
     networks:
       - customs-network
+    ports:
+      - "8000:8000"
 
   rabbitmq:
     image: rabbitmq:3-management

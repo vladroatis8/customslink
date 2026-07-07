@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import ro.customslink.chat_service.entity.ChatMessage;
 import ro.customslink.chat_service.service.ChatService;
+import ro.customslink.chat_service.security.OwnershipService;
 
 import java.util.List;
 import java.util.Map;
@@ -17,38 +17,23 @@ import java.util.Map;
 public class ChatController {
 
     private final ChatService chatService;
+    private final OwnershipService ownershipService;
 
     @GetMapping("/shipments/{shipmentId}/messages")
-public List<ChatMessage> getMessages(@PathVariable Long shipmentId, Authentication auth) {
-    String role = auth.getAuthorities().iterator().next()
-            .getAuthority().replace("ROLE_", "");
-    return chatService.getMessagesForShipment(shipmentId, role);
-}
-
-    @PostMapping("/shipments/{shipmentId}/messages")
-    public ResponseEntity<?> postMessage(
-            @PathVariable Long shipmentId,
-            @RequestBody Map<String, String> body,
-            Authentication auth) {
-
-        if (auth == null || auth.getPrincipal() == null) {
-            return ResponseEntity.status(401).body(Map.of("error", "Neautentificat"));
+    public ResponseEntity<?> getMessages(@PathVariable Long shipmentId, Authentication auth) {
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin) {
+            Long authId = (Long) auth.getPrincipal();
+            if (!ownershipService.ownsShipment(authId, shipmentId)) {
+                return ResponseEntity.status(403).body(Map.of("error", "Acces interzis"));
+            }
         }
-        Long senderId = (Long) auth.getPrincipal();
         String role = auth.getAuthorities().iterator().next()
                 .getAuthority().replace("ROLE_", "");
-
-        String content = body.get("content");
-        String senderName = body.getOrDefault("senderName", "User " + senderId);
-
-        if (content == null || content.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Mesaj gol"));
-        }
-
-        return ResponseEntity.ok(
-            chatService.save(shipmentId, senderId, role, senderName, content)
-        );
+        return ResponseEntity.ok(chatService.getMessagesForShipment(shipmentId, role));
     }
+
 
     // Pentru AdminHome — doar mesajele de la clienti.
     // Marcarea ca "vazute" se face pe frontend in localStorage (per-mesaj).

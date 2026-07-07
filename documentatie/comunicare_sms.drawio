@@ -1,0 +1,51 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Notificare SMS asincrona" id="comunicare-sms">
+    <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1250" pageHeight="560" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="doc" value="document-service&#10;(încărcare document final)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="exch" value="Broker de mesaje (RabbitMQ)&#10;exchange fanout&#10;document.finalized.exchange" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8f6;strokeColor=#7b4397;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="350" y="190" width="240" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="qsms" value="sms.queue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdf3e0;strokeColor=#b9770e;" vertex="1" parent="1">
+          <mxGeometry x="690" y="120" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qinapp" value="inapp.queue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdf3e0;strokeColor=#b9770e;" vertex="1" parent="1">
+          <mxGeometry x="690" y="320" width="140" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="notif" value="notification-service&#10;(consumator, cu verificare anti-dublură)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6f2ea;strokeColor=#2e7d4f;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="900" y="100" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="inappdb" value="Notificare în aplicație&#10;(salvată în baza de date)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d4f;" vertex="1" parent="1">
+          <mxGeometry x="900" y="310" width="220" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="twilio" value="Twilio&#10;(furnizor SMS în cloud)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde7e7;strokeColor=#b03a3a;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="900" y="210" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="phone" value="SMS pe telefonul clientului" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde7e7;strokeColor=#b03a3a;" vertex="1" parent="1">
+          <mxGeometry x="900" y="0" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="note" value="Emitentul publică evenimentul și își continuă treaba — nu așteaptă livrarea SMS-ului (comunicare asincronă)." style="text;html=1;align=center;fontColor=#555555;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="160" y="380" width="430" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="publică eveniment&#10;„document finalizat&quot;" style="endArrow=block;html=1;fontStyle=2;" edge="1" parent="1" source="doc" target="exch"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="endArrow=block;html=1;" edge="1" parent="1" source="exch" target="qsms"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="endArrow=block;html=1;" edge="1" parent="1" source="exch" target="qinapp"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="consumă" style="endArrow=block;html=1;fontStyle=2;" edge="1" parent="1" source="qsms" target="notif"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="consumă" style="endArrow=block;html=1;fontStyle=2;" edge="1" parent="1" source="qinapp" target="inappdb"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="trimite SMS" style="endArrow=block;html=1;fontStyle=2;" edge="1" parent="1" source="notif" target="twilio"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" style="endArrow=block;html=1;dashed=1;" edge="1" parent="1" source="twilio" target="phone"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,21 @@
+%% Secventa: autentificare in doi factori (login + MFA)
+%% Editabil in https://mermaid.live -> export PDF/PNG/SVG
+sequenceDiagram
+    actor U as Utilizator (browser)
+    participant A as auth-service
+    U->>A: POST /auth/login (username, parola)
+    A->>A: verifica parola (BCrypt)
+    alt parola corecta si MFA activ
+        A-->>U: tempToken (MFA_TEMP) [+ QR la prima logare]
+        U->>U: introduce codul din Microsoft Authenticator
+        U->>A: POST /auth/verify-mfa (tempToken, cod TOTP)
+        A->>A: valideaza tempToken + verifica codul TOTP
+        alt cod TOTP corect
+            A-->>U: token de ACCESS + rol
+            U->>U: salveaza token-ul
+        else cod gresit
+            A-->>U: 400 Cod MFA invalid
+        end
+    else parola gresita
+        A-->>U: 400 Username sau parola incorecta
+    end

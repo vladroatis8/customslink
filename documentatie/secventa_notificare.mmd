@@ -1,0 +1,23 @@
+sequenceDiagram
+    actor C as Comisionar (browser)
+    participant D as document-service
+    participant MQ as RabbitMQ (exchange + cozi)
+    participant N as notification-service
+    participant T as Twilio
+    participant DB as notification_db
+    C->>D: POST /documents/upload-final (fisier)
+    D->>D: salveaza fisierul + metadata
+    D->>MQ: publica DocumentFinalizedEvent
+    D-->>C: 200 OK (nu asteapta notificarea)
+    Note over MQ: exchange fanout -> sms.queue + inapp.queue
+    par canal SMS
+        MQ->>N: consuma (sms.queue)
+        N->>N: idempotenta?
+        Note over N: interogheaza shipment-service si user-service<br/>pentru client si telefon
+        N->>T: trimite SMS
+        T-->>N: livrat
+    and canal in-app
+        MQ->>N: consuma (inapp.queue)
+        N->>DB: salveaza notificarea
+    end
+    Note over C,DB: interfata clientului citeste notificarea in-app prin polling.

@@ -123,6 +123,38 @@ public class GeminiService {
             - Text simplu, fara markdown (fara **, fara #).
             """.formatted(types.size(), String.join(", ", types));
     }
+
+    /**
+ * Q&A pe TEXT: primeste un prompt gata asamblat (context + intrebare)
+ * si intoarce raspunsul lui Gemini ca text simplu (nu JSON).
+ */
+public String askText(String prompt) {
+    try {
+        ObjectNode root = mapper.createObjectNode();
+        ArrayNode contents = mapper.createArrayNode();
+        ObjectNode content = mapper.createObjectNode();
+        ArrayNode parts = mapper.createArrayNode();
+
+        ObjectNode textPart = mapper.createObjectNode();
+        textPart.put("text", prompt);
+        parts.add(textPart);
+
+        content.set("parts", parts);
+        contents.add(content);
+        root.set("contents", contents);
+
+        // Config pentru TEXT: temperatura mica, FARA responseMimeType=json
+        ObjectNode config = mapper.createObjectNode();
+        config.put("temperature", 0.2);
+        config.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
+        root.set("generationConfig", config);
+
+        return call(mapper.writeValueAsString(root));
+    } catch (Exception e) {
+        log.error("Eroare Gemini (ask): {}", e.getMessage());
+        throw new RuntimeException("Eroare Gemini: " + e.getMessage(), e);
+    }
+}
     /**
      * Verifica daca API-ul e disponibil. Folosit de endpoint-ul /ai/status.
      */

@@ -26,7 +26,7 @@ public class AiSuggestion {
     @Column(columnDefinition = "TEXT")
     private String dateExtrase;
 
-    // Raspunsul brut de la Ollama (pentru debug)
+    // Raspunsul brut de la gemini
     @Column(columnDefinition = "TEXT")
     private String rawAiResponse;
 

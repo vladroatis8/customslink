@@ -7,9 +7,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Map;
 
 /**
- * Cheama shipment-service si user-service ca sa afle clientul, telefonul
- * si numarul de referinta al dosarului. Apelurile merg direct service-to-service
- * (nu prin nginx), pe reteaua interna Docker.
+ * Cheama shipment-service si user-service pe reteaua interna Docker.
  */
 @Service
 public class ClientLookupService {
@@ -19,22 +17,26 @@ public class ClientLookupService {
     @Value("${shipment.service.url}") private String shipmentServiceUrl;
     @Value("${user.service.url}")     private String userServiceUrl;
 
-    public Long getClientId(Long shipmentId) {
+    public record ShipmentInfo(Long clientId, String referenceNumber) {}
+
+    /**
+     * Un  GET la shipment-service care intoarce si clientId, si referenceNumber.
+     
+     */
+    public ShipmentInfo getShipmentInfo(Long shipmentId) {
         Map<?, ?> shipment = restTemplate.getForObject(
                 shipmentServiceUrl + "/shipments/internal/" + shipmentId, Map.class);
-        if (shipment == null || shipment.get("clientId") == null) return null;
-        return Long.valueOf(shipment.get("clientId").toString());
+        if (shipment == null) return new ShipmentInfo(null, null);
+
+        Long clientId = shipment.get("clientId") == null ? null
+                : Long.valueOf(shipment.get("clientId").toString());
+        String referenceNumber = (String) shipment.get("referenceNumber");
+        return new ShipmentInfo(clientId, referenceNumber);
     }
 
     public String getPhone(Long clientId) {
         Map<?, ?> resp = restTemplate.getForObject(
                 userServiceUrl + "/users/internal/" + clientId + "/phone", Map.class);
         return resp == null ? null : (String) resp.get("phone");
-    }
-
-    public String getReferenceNumber(Long shipmentId) {
-        Map<?, ?> shipment = restTemplate.getForObject(
-                shipmentServiceUrl + "/shipments/internal/" + shipmentId, Map.class);
-        return shipment == null ? null : (String) shipment.get("referenceNumber");
     }
 }

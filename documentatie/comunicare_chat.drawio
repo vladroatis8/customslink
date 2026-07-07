@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Comunicare chat realtime" id="comunicare-chat">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1150" pageHeight="640" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="admin" value="Browser comisionar&#10;(ADMIN)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="client" value="Browser client&#10;(CLIENT)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf1f8;strokeColor=#2e6da4;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="40" y="430" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="svc" value="chat-service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6f2ea;strokeColor=#2e7d4f;fontStyle=1;verticalAlign=top;spacingTop=8" vertex="1" parent="1">
+          <mxGeometry x="470" y="120" width="320" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="recv" value="Recepție mesaj publicat&#10;(/app/chat.send)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d4f;" vertex="1" parent="1">
+          <mxGeometry x="500" y="160" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="persist" value="Persistă mesajul&#10;(tabel chat_messages)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdf3e0;strokeColor=#b9770e;" vertex="1" parent="1">
+          <mxGeometry x="500" y="245" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="broker" value="Broker (în memorie)&#10;difuzează pe destinația dosarului&#10;/topic/shipments/{id}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8f6;strokeColor=#7b4397;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="500" y="330" width="260" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="auth" value="La conectare: validare JWT&#10;în cadrul CONNECT (o singură dată)" style="text;html=1;align=center;fontColor=#555555;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="250" y="20" width="360" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="Istoricul mesajelor se încarcă separat, prin cerere–răspuns (REST), la deschiderea dosarului." style="text;html=1;align=center;fontColor=#555555;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="430" y="540" width="400" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1" value="1. publică (SEND)" style="endArrow=block;html=1;fontStyle=2;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="admin" target="recv"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="p1b" value="publică (SEND)" style="endArrow=block;html=1;fontStyle=2;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="client" target="recv"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e2" value="2." style="endArrow=block;html=1;" edge="1" parent="1" source="recv" target="persist"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="3." style="endArrow=block;html=1;" edge="1" parent="1" source="persist" target="broker"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="b1" value="4. difuzează (abonați)" style="endArrow=block;html=1;dashed=1;fontStyle=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="broker" target="admin"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="b2" value="difuzează (abonați)" style="endArrow=block;html=1;dashed=1;fontStyle=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="broker" target="client"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

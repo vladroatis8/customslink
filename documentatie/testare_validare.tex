@@ -1,0 +1,277 @@
+\chapter{Testare și validare}
+\pagestyle{fancy}
+
+Acest capitol prezintă modul în care a fost verificată corectitudinea aplicației.
+Prima parte, \textit{Testare}, descrie scenariile urmărite, instrumentele folosite și
+tipurile de teste efectuate (unitare, de integrare, funcționale și de utilizabilitate).
+A doua parte, \textit{Validare}, evaluează cantitativ componenta de clasificare tarifară
+TARIC, folosind metrici de regăsire a informației și o comparație cu literatura de
+specialitate.
+
+\section{Testare}
+
+\subsection{Scenarii de testare}
+
+Testarea a urmărit atât corectitudinea logicii de bază a fiecărui microserviciu, cât și
+comportamentul sistemului atunci când mai multe componente lucrează împreună. Scenariile
+principale au fost:
+
+\begin{itemize}
+    \item \textbf{Autentificare și securitate.} Generarea și validarea token\-urilor JWT
+    (token de acces vs. token temporar pentru pasul MFA), respingerea token\-urilor
+    modificate sau expirate, și blocarea accesului la resurse protejate fără token valid.
+
+    \item \textbf{Logica de business a dosarului.} Automatul finit de stări al dosarului
+    vamal: acceptarea tranzițiilor definite, respingerea celor nedefinite și verificarea
+    gărzilor (trecerea în \texttt{DEPUS} doar cu LRN completat, respectiv în
+    \texttt{LIBER\_DE\_VAMA} doar cu MRN completat).
+
+    \item \textbf{Persistența și comunicarea asincronă.} Fluxul de notificare declanșat la
+    finalizarea unui document: recepționarea evenimentului, salvarea notificării în baza de
+    date și trimiterea mesajului către client.
+
+    \item \textbf{Regăsirea și clasificarea TARIC.} Comportamentul modulului de căutare
+    semantică la interogări complete și la interogări parțiale (tratat detaliat în secțiunea
+    de Validare).
+\end{itemize}
+
+\subsection{Instrumente de testare}
+
+Pentru testarea automată a serviciilor scrise în Java (Spring Boot) au fost folosite
+\textbf{JUnit~5} ca framework de testare, \textbf{Mockito} pentru izolarea componentelor prin
+obiecte substituent (\textit{mock}\-uri) și \textbf{Spring Boot Test} împreună cu adnotarea
+\texttt{@DataJpaTest} pentru testele care necesită o bază de date reală. În aceste teste,
+baza de date PostgreSQL de producție a fost înlocuită automat cu o bază de date
+\textbf{H2} rulată în memorie, ceea ce permite verificarea persistenței fără infrastructură
+externă.
+
+Pentru componenta de clasificare TARIC, scrisă în Python, au fost folosite scripturi proprii
+de evaluare care rulează modelele reale (bi\-encoder și cross\-encoder) direct peste baza de
+date vectorială \texttt{pgvector} și calculează metricile de regăsire.
+
+Ca instrument de documentare și probare interactivă a interfețelor REST a fost integrat
+\textbf{Swagger UI} (prin biblioteca \texttt{springdoc\-openapi}), care generează automat, din
+codul controllerelor, o pagină web pe care fiecare endpoint poate fi inspectat și apelat.
+Pe parcursul dezvoltării, testarea funcțională manuală a fost realizată suplimentar prin
+\textbf{Postman} și prin interfața web a aplicației.
+
+\subsection{Tipuri de teste efectuate}
+
+\subsubsection{Teste unitare}
+
+Testele unitare verifică o singură componentă, izolat, fără a porni aplicația și fără acces la
+baza de date. Au fost scrise două suite reprezentative.
+
+\paragraph{Validarea token\-urilor JWT (\texttt{JwtServiceTest}, auth\-service).}
+Serviciul \texttt{JwtService} este construit direct, iar cheia secretă și durata de valabilitate
+sunt injectate prin reflexie (\texttt{ReflectionTestUtils}), evitând pornirea contextului Spring.
+Cele șase cazuri verifică: un token proaspăt generat este valid; \texttt{extractUsername} și
+\texttt{extractUserId} returnează datele înscrise în token; token\-ul de acces are tipul
+\texttt{ACCESS}, iar token\-ul temporar de MFA are tipul \texttt{MFA\_TEMP} (distincție esențială,
+întrucât token\-ul dinaintea verificării MFA nu trebuie să dea acces la API); iar un token
+modificat este respins ca invalid.
+
+\paragraph{Automatul de stări al dosarului (\texttt{ShipmentServiceTest}, shipment\-service).}
+Metoda \texttt{updateStatus} implementează funcția de tranziție a automatului finit. Repository\-ul
+este înlocuit cu un mock, astfel încât testul verifică exclusiv regulile de tranziție. Cele opt
+cazuri acoperă tranzițiile permise (de exemplu \texttt{NOU}~$\rightarrow$~\texttt{IN\_LUCRU}),
+tranzițiile respinse (\texttt{NOU}~$\rightarrow$~\texttt{FINALIZAT}, nedefinită), gărzile pe
+câmpurile LRN și MRN (o tranziție permisă în graf este totuși respinsă dacă lipsește documentul
+justificativ) și caracterul de \textit{stare de absorbție} al stării \texttt{FINALIZAT}. În cazurile
+de respingere se verifică suplimentar, cu \texttt{verify(...).never()}, că nu s\-a produs nicio
+scriere în repository.
+
+\subsubsection{Teste de integrare}
+
+Testul de integrare verifică mai multe componente reale care lucrează împreună. Suita
+\texttt{NotificationConsumerIntegrationTest} (notification\-service) pornește, prin
+\texttt{@DataJpaTest}, o bază de date H2 reală și repository\-urile efective, iar consumatorul de
+evenimente este construit peste acestea; sunt substituite doar serviciile care ar ieși în rețea
+(căutarea clientului în alte microservicii și trimiterea SMS\-ului prin Twilio). Se simulează
+sosirea evenimentului „document finalizat" și se verifică: notificarea în aplicație este salvată
+efectiv în baza de date, cu clientul și textul corecte; SMS\-ul este trimis cu numărul și mesajul
+corecte; iar dacă dosarul nu are un client asociat, nu se salvează nimic și execuția nu eșuează.
+Spre deosebire de testele unitare, aici corectitudinea persistenței este verificată pe o bază de
+date reală, nu simulată.
+
+\subsubsection{Teste funcționale și de acceptare}
+
+Testarea funcțională, din perspectiva utilizatorului, a fost realizată manual pe parcursul
+dezvoltării, prin Postman (la nivel de API) și prin interfața web (fluxul complet al dosarului).
+Odată cu integrarea Swagger UI, endpoint\-urile pot fi apelate și verificate direct din browser.
+Astfel a fost confirmat, de exemplu, că un apel fără token JWT este respins cu codul HTTP
+\texttt{403 Forbidden}, iar același apel, autentificat cu un token valid, returnează
+\texttt{200 OK} împreună cu datele dosarului din baza de date --- demonstrând în același timp că
+mecanismul de securitate funcționează și că lanțul complet (controller~$\rightarrow$~serviciu
+$\rightarrow$~bază de date) răspunde corect.
+
+\subsubsection{Teste de utilizabilitate}
+
+Aspectele de utilizabilitate au fost evaluate informal, prin observarea directă a interacțiunii cu
+interfața. Aplicația este de tip SPA (\textit{single\-page application}), cu feedback în timp real
+la acțiunile utilizatorului (actualizarea stării dosarelor, notificări, mesageria în timp real),
+ceea ce reduce numărul de reîncărcări și menține contextul. O evaluare formală de utilizabilitate
+(de exemplu prin chestionarul SUS) rămâne o direcție de dezvoltare ulterioară.
+
+% ------------------------------------------------------------------
+% SCREENSHOT 1 — Swagger: lista de endpoint-uri (shipment-service)
+% ------------------------------------------------------------------
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=\textwidth]{img/swagger_endpoints.png}
+    \caption{Interfața Swagger UI generată automat pentru shipment\-service, cu lista
+    endpoint\-urilor REST disponibile.}
+    \label{fig:swagger-endpoints}
+\end{figure}
+
+% ------------------------------------------------------------------
+% SCREENSHOT 2 — Swagger: 403 fără token
+% ------------------------------------------------------------------
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=\textwidth]{img/swagger_403.png}
+    \caption{Apel fără token JWT: serverul răspunde cu \texttt{403 Forbidden}, confirmând
+    că endpoint\-urile sunt protejate.}
+    \label{fig:swagger-403}
+\end{figure}
+
+% ------------------------------------------------------------------
+% SCREENSHOT 3 — Swagger: 200 cu token
+% ------------------------------------------------------------------
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=\textwidth]{img/swagger_200.png}
+    \caption{Același apel, autentificat cu un token JWT valid: răspuns \texttt{200 OK} cu
+    datele reale ale dosarului serializate din baza de date.}
+    \label{fig:swagger-200}
+\end{figure}
+
+% ------------------------------------------------------------------
+% SCREENSHOT 4 — Rezultatul rulării testelor automate
+% ------------------------------------------------------------------
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=\textwidth]{img/teste_mvn.png}
+    \caption{Rezultatul rulării suitelor de teste automate (JUnit): toate testele trec.}
+    \label{fig:teste-mvn}
+\end{figure}
+
+% ------------------------------------------------------------------
+% SCREENSHOT 5 — Postman: calcul taxe (classification-service)
+% ------------------------------------------------------------------
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=\textwidth]{img/postman_calcul_taxe.png}
+    \caption{Apel prin Postman către endpoint\-ul \texttt{/calculate\-tariff} al
+    classification\-service: pornind de la un cod și o origine, se obține cascada completă de
+    taxe (valoare CIF în RON, taxă vamală, TVA, cost final), calculată prin regăsirea ierarhică
+    a ratei și cursul valutar BNR.}
+    \label{fig:postman-taxe}
+\end{figure}
+
+\section{Validare}
+
+Componenta cea mai potrivită pentru o validare cantitativă este modulul de clasificare
+tarifară TARIC, întrucât corectitudinea lui nu este o proprietate binară (corect/greșit), ci o
+problemă de \textit{regăsire a informației}: pentru o descriere de marfă, sistemul returnează o
+listă ordonată de coduri candidate, iar comisionarul alege codul potrivit din primele rezultate.
+Validarea măsoară, așadar, cât de sus în această listă apare codul corect.
+
+\subsection{Seturi de date}
+
+Evaluarea a fost proiectată astfel încât să fie \textbf{obiectivă și reproductibilă}, evitând
+orice intervenție subiectivă a autorului. Din nomenclatorul TARIC stocat în baza de date
+vectorială (\texttt{pgvector}) au fost extrase aleatoriu \textbf{40 de înregistrări}, folosind o
+sămânță (\textit{seed}) fixă, astfel încât eșantionul să poată fi reprodus identic. Pentru fiecare
+înregistrare, „adevărul de referință" (codul corect) este chiar codul din care provine descrierea
+--- deci nu este ales de autor.
+
+Pentru a simula un utilizator real, care nu introduce descrierea oficială completă, fiecare
+descriere a fost \textbf{degradată determinist}: o funcție cu sămânță fixă elimină un procent din
+cuvinte (0\%, 25\%, 50\% și 75\%), păstrând ordinea celor rămase. Astfel, textul interogărilor nu
+este scris de autor, ci derivat algoritmic din datele oficiale, iar rezultatele pot fi reproduse
+de oricine rulează evaluarea cu aceeași sămânță. Nivelul de 0\% (descriere integrală) constituie o
+limită superioară, iar nivelurile 25--75\% măsoară robustețea la interogări parțiale.
+
+\subsection{Metrici și semnificația lor}
+
+Au fost folosite două metrici standard de regăsire a informației:
+
+\begin{itemize}
+    \item \textbf{Recall@K} --- procentul interogărilor la care codul corect se află printre primele
+    $K$ rezultate (Recall@1 = pe primul loc; Recall@5 = în lista de 5 sugestii afișate
+    comisionarului).
+
+    \item \textbf{MRR} (\textit{Mean Reciprocal Rank}) --- media valorilor $1/\text{poziție}$ ale
+    codului corect; un singur număr care rezumă clasamentul ($1{,}0$ = mereu primul, $0{,}5$ = în
+    medie pe locul al doilea).
+\end{itemize}
+
+Au fost comparate două configurații: \textbf{Baseline} (doar bi\-encoder \texttt{mpnet} cu căutare
+prin similaritate cosine în \texttt{pgvector}) și \textbf{+BGE} (aceeași regăsire, urmată de
+reordonarea primilor 40 de candidați cu cross\-encoder\-ul \texttt{BAAI/bge\-reranker\-v2\-m3}),
+configurația folosită în producție.
+
+\subsection{Rezultate și interpretare}
+
+Tabelul~\ref{tab:validare} prezintă rezultatele pe cele patru niveluri de degradare. Cu
+\textbf{bold} este marcată, pentru fiecare metrică și nivel, configurația mai bună.
+
+\begin{table}[H]
+    \centering
+    \caption{Rezultatele evaluării clasificării TARIC ($N=40$), pe niveluri de degradare a
+    interogării (procent de cuvinte eliminate).}
+    \label{tab:validare}
+    \begin{tabular}{llcccc}
+        \hline
+        \textbf{Metrică} & \textbf{Metodă} & \textbf{0\%} & \textbf{25\%} & \textbf{50\%} & \textbf{75\%} \\
+        \hline
+        Recall@1 & Baseline & \textbf{0,95} & \textbf{0,72} & 0,47 & 0,12 \\
+                 & +BGE     & 0,82 & 0,57 & \textbf{0,60} & \textbf{0,35} \\
+        \hline
+        Recall@3 & Baseline & \textbf{0,97} & \textbf{0,90} & 0,78 & 0,23 \\
+                 & +BGE     & 0,90 & 0,80 & \textbf{0,80} & \textbf{0,53} \\
+        \hline
+        Recall@5 & Baseline & \textbf{0,97} & \textbf{0,90} & \textbf{0,85} & 0,47 \\
+                 & +BGE     & 0,93 & 0,88 & 0,80 & \textbf{0,57} \\
+        \hline
+        MRR      & Baseline & \textbf{0,96} & \textbf{0,81} & 0,64 & 0,24 \\
+                 & +BGE     & 0,86 & 0,71 & \textbf{0,71} & \textbf{0,46} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Se observă un tipar clar. Pe \textbf{interogări curate} (0\%, unde textul coincide practic cu o
+descriere din nomenclator), Baseline este cel mai bun la toate metricile (Recall@1 $=0{,}95$), iar
+reordonarea chiar scade ușor performanța: când interogarea este aproape identică cu o intrare
+stocată, bi\-encoder\-ul o clasează deja pe primul loc, iar cross\-encoder\-ul poate prefera un
+cod cvasi\-identic formulat diferit. Această coloană reprezintă practic o \textit{limită
+superioară} și confirmă că mecanismul de regăsire funcționează corect.
+
+Pe măsură ce interogarea se \textbf{degradează}, situația se inversează. Baseline se prăbușește
+rapid (Recall@1 scade de la $0{,}95$ la $0{,}12$, iar MRR de la $0{,}96$ la $0{,}24$), în timp ce
+configurația cu reranker se degradează mult mai lin. La 50\% și 75\% cuvinte eliminate,
+\textbf{+BGE depășește clar Baseline\-ul}: la 75\%, Recall@1 este $0{,}35$ față de $0{,}12$, iar
+MRR $0{,}46$ față de $0{,}24$ (aproape dublu). Punctul de cotitură se află între 25\% și 50\%:
+Baseline domină pe text curat sau ușor degradat, iar rerankerul domină pe text puternic degradat.
+
+Pentru aplicație, regimul real de utilizare --- descrieri parțiale, cu terminologie proprie ---
+este exact zona în care rerankerul aduce un câștig substanțial, ceea ce justifică integrarea lui în
+producție. Abordarea \textit{human\-in\-the\-loop} (afișarea primelor 5 coduri) rămâne validată:
+chiar și la 50\% degradare, Recall@5 se menține ridicat ($0{,}85$ Baseline, $0{,}80$ +BGE), deci
+codul corect se află aproape mereu printre cele cinci sugestii.
+
+Rezultatele trebuie citite ținând cont de \textbf{limitări}. Degradarea prin eliminarea de cuvinte
+este un proxy pur mecanic: reduce cantitatea de informație, dar nu surprinde sinonimele și jargonul
+pe care le\-ar folosi un utilizator uman. În plus, eșantionul este mic ($N=40$) și provine dintr\-o
+singură sămânță, astfel încât micile variații între niveluri se încadrează în zgomotul statistic.
+
+\subsection{Comparație cu soluțiile și literatura existentă}
+
+Rezultatele confirmă tiparul consacrat în regăsirea semantică a informației, în care un
+cross\-encoder de reordonare îmbunătățește un bi\-encoder de regăsire, mai ales în cazurile cu
+potrivire lexicală slabă~\cite{reimers2019}. În acord cu tendințele actuale din clasificarea
+codurilor HS/TARIC, abordarea de tip human\-in\-the\-loop --- validarea sugestiilor de către un
+operator --- este confirmată calitativ ca practică potrivită pentru un context cu miză
+juridică~\cite{hscodecomp2025, wu2022hitl}.
+

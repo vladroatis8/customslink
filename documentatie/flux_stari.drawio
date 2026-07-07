@@ -1,0 +1,39 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Flux stari dosar" id="flux-stari">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="NOU" value="Nou" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3f4f6;strokeColor=#9ca3af;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="120" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="INL" value="În lucru" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="240" y="80" width="120" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="DEP" value="Depus" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7c3aed;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="440" y="80" width="120" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="LIB" value="Liber de vamă" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d1fae5;strokeColor=#059669;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="640" y="80" width="130" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="FIN" value="Finalizat" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#a7f3d0;strokeColor=#10b981;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="850" y="80" width="120" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="DOC" value="Documente incomplete" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="220" y="270" width="170" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ANU" value="Anulat" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#ef4444;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="640" y="280" width="120" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f1" style="endArrow=block;html=1;" edge="1" parent="1" source="NOU" target="INL"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f2" style="endArrow=block;html=1;" edge="1" parent="1" source="INL" target="DEP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f3" style="endArrow=block;html=1;" edge="1" parent="1" source="DEP" target="LIB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f4" style="endArrow=block;html=1;" edge="1" parent="1" source="LIB" target="FIN"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f5" style="endArrow=block;html=1;strokeColor=#d97706;exitX=0.4;exitY=1;entryX=0.4;entryY=0;" edge="1" parent="1" source="INL" target="DOC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="f6" style="endArrow=block;html=1;strokeColor=#d97706;exitX=0.6;exitY=0;entryX=0.6;entryY=1;" edge="1" parent="1" source="DOC" target="INL"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

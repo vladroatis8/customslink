@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Clase auth-service" id="claseauth">
+    <mxGraphModel dx="1100" dy="800" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ctrl" value="AuthController&#10;--------------------&#10;+ register(RegisterRequest)&#10;+ login(LoginRequest)&#10;+ verifyMfa(MfaVerifyRequest)&#10;+ changePassword(...)&#10;+ getQrCode(secret, username)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="svc" value="AuthService&#10;--------------------&#10;- authUserRepository&#10;- passwordEncoder&#10;- jwtService&#10;- totpService&#10;--------------------&#10;+ register(RegisterRequest)&#10;+ loginStepOne(LoginRequest)&#10;+ verifyMfaAndLogin(MfaVerifyRequest)&#10;+ changePassword(...)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="360" y="40" width="270" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="jwt" value="JwtService&#10;--------------------&#10;- secretKey&#10;- expirationMs&#10;--------------------&#10;+ generateToken(AuthUser)&#10;+ generateTempMfaToken(AuthUser)&#10;+ isTokenValid(token)&#10;+ extractTokenType(token)&#10;+ extractUsername(token)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="710" y="40" width="250" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="totp" value="TotpService&#10;--------------------&#10;- secretGenerator&#10;- codeVerifier&#10;--------------------&#10;+ generateSecret()&#10;+ generateQrCodeUri(secret, user)&#10;+ verifyCode(secret, code)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="710" y="320" width="250" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="repo" value="&amp;lt;&amp;lt;interface&amp;gt;&amp;gt; AuthUserRepository&#10;--------------------&#10;+ findByUsername(username)&#10;+ existsByUsername(username)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="360" y="380" width="270" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ent" value="&amp;lt;&amp;lt;entity&amp;gt;&amp;gt; AuthUser&#10;--------------------&#10;- id : Long&#10;- username : String&#10;- password : String&#10;- role : String&#10;- totpSecret : String&#10;- mfaEnabled, mfaVerified : boolean" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="360" y="510" width="270" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="filter" value="JwtAuthFilter&#10;--------------------&#10;- jwtService&#10;--------------------&#10;+ doFilterInternal(...) [doar ACCESS]" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="300" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="cfg" value="SecurityConfig&#10;--------------------&#10;+ passwordEncoder() : BCrypt&#10;+ securityFilterChain(...) : STATELESS" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="470" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" style="endArrow=open;html=1;strokeColor=#333333;" edge="1" parent="1" source="ctrl" target="svc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" style="endArrow=open;html=1;strokeColor=#333333;" edge="1" parent="1" source="svc" target="jwt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" style="endArrow=open;html=1;strokeColor=#333333;" edge="1" parent="1" source="svc" target="totp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" style="endArrow=open;html=1;strokeColor=#333333;" edge="1" parent="1" source="svc" target="repo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" style="endArrow=open;html=1;dashed=1;strokeColor=#777777;" edge="1" parent="1" source="repo" target="ent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r6" style="endArrow=open;html=1;strokeColor=#333333;" edge="1" parent="1" source="filter" target="jwt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r7" style="endArrow=open;html=1;dashed=1;strokeColor=#777777;" edge="1" parent="1" source="cfg" target="filter">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

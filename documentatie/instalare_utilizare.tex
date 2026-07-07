@@ -1,0 +1,138 @@
+\chapter{Manual de instalare și utilizare}
+\pagestyle{fancy}
+
+Acest capitol descrie, pașii necesari pentru instalarea aplicației și modul în care aceasta poate fi folosită de un utilizator. Aplicația este containerizată în Docker, astfel încât întregul sistem format din mai multe microservicii, baze de date și interfața web pornește printr-o singură comandă, fără instalări manuale separate pentru fiecare componentă.
+
+\section{Procedura de instalare}
+
+Aplicația rulează local, într-un set de containere Docker, dintre care serviciul de clasificare încarcă în memorie două modele de inteligență artificială (un model de reprezentare semantică și
+un model de reordonare). Din acest motiv, cerințele minime sunt:
+
+\begin{itemize}
+    \item procesor pe 64 de biți, cu cel puțin 4 nuclee;
+    \item recomandat 16~GB RAM, pentru încărcarea modelelor);
+    \item aproximativ 10~GB spațiu liber pe disc (imagini Docker, baze de date și modele);
+    \item conexiune la internet (la prima pornire se descarcă imaginile și modelele).
+\end{itemize}
+
+\begin{itemize}
+   
+    \item \textbf{Docker Desktop} (care include Docker Engine și Docker Compose);
+    \item \textbf{Git}, pentru descărcarea codului sursă;
+\end{itemize}
+
+Anumite funcționalități se bazează pe servicii externe și necesită chei de acces proprii:
+\textbf{Google Gemini} pentru analiza documentelor și \textbf{Twilio} pentru trimiterea SMS\-urilor.
+
+Pași de instalare:
+
+\begin{enumerate}
+    \item \textbf{Instalarea Docker Desktop.} Se descarcă de pe site\-ul oficial
+    (\texttt{docker.com}) și se instalează cu opțiunile implicite. După instalare, Docker Desktop trebuie pornit și lăsat activ.
+
+    \item \textbf{Descărcarea codului sursă.} Într\-un terminal, se rulează:
+    \begin{verbatim}
+    git clone <adresa-repository>
+    cd CustomsLink
+    \end{verbatim}
+
+    \item \textbf{Configurarea variabilelor de mediu.} În rădăcina proiectului se creează un fișier numit \texttt{.env}, care conține datele de configurare secrete. Un exemplu:
+    \begin{verbatim}
+    POSTGRES_PASSWORD=parola_baza_de_date
+    JWT_SECRET=cheie_secreta_pentru_token-uri
+    GEMINI_API_KEY=cheia_google_gemini
+    TWILIO_SID=identificator_twilio
+    TWILIO_TOKEN=token_twilio
+    TWILIO_FROM=+40...numar_expeditor
+    ADMIN_USERNAME=admin
+    ADMIN_PASSWORD=parola
+    \end{verbatim}
+
+    \item \textbf{Pornirea aplicației.} Din rădăcina proiectului se rulează comanda:
+    \begin{verbatim}
+    docker compose up -d --build
+    \end{verbatim}
+    Docker construiește și pornește toate serviciile. La prima pornire, procesul durează mai mult, deoarece se descarcă imaginile și modelele de inteligență artificială.
+
+    \item \textbf{Verificarea și accesarea aplicației.} Se poate verifica starea containerelor cu
+    \texttt{docker ps} (toate trebuie să fie în starea \textit{Up}). După ce serviciul de clasificare
+    a terminat de încărcat modelele, aplicația este disponibilă în browser la adresa
+    \texttt{http://localhost}.
+\end{enumerate}
+
+La prima pornire, aplicația creează automat un cont de administrator implicit, astfel încât sistemul să fie utilizabil
+imediat după instalare. Cu acest cont se pot crea apoi conturile de client. Din motive de securitate, se recomandă schimbarea parolei implicite ( setarea altor valori prin variabilele de mediu \texttt{ADMIN\_USERNAME} și \texttt{ADMIN\_PASSWORD}).
+
+\section{Utilizarea aplicației}
+
+Această secțiune prezintă cele mai relevante scenarii de utilizare, din perspectiva celor două roluri, de client (firma care importă/exportă marfă) și comisionarul vamal.
+
+La accesarea aplicației, utilizatorul introduce numele de utilizator și parola. Contul este protejat prin autentificare în doi pași (MFA): la prima autentificare, aplicația
+afișează un cod QR care se scanează cu o aplicație de autentificare (de exemplu Microsoft Authenticator), iar apoi la fiecare autentificare se introduce codul de 6 cifre generat de aceasta (figura~\ref{fig:manual-login}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figs/manual_login.png}
+    \caption{Ecranul de autentificare.}
+    \label{fig:manual-login}
+\end{figure}
+
+
+După autentificare, clientul poate crea un dosar nou de import sau export, completând un formular cu datele mărfii (tipul operațiunii, descrierea mărfii, observații), ca în figura~\ref{fig:manual-creare-dosar}. Dosarul primește automat un număr
+de referință și pornește în starea Nou. În pagina principală, clientul își vede toate dosarele și starea curentă a fiecăruia (figura~\ref{fig:manual-lista-dosare}), actualizată pe măsură ce comisionarul le procesează.
+
+% SCREENSHOT: formularul de creare a unui dosar nou
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figs/dosar.png}
+    \caption{Formularul de creare a unui dosar nou.}
+    \label{fig:manual-creare-dosar}
+\end{figure}
+
+% SCREENSHOT: lista dosarelor clientului cu stările lor
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figs/lista.png}
+    \caption{Lista dosarelor și starea curentă a fiecăruia.}
+    \label{fig:manual-lista-dosare}
+\end{figure}
+
+Comisionarul vede toate dosarele primite și le avansează prin stările fluxului de lucru, completând pe parcurs referințele vamale
+necesare. În pagina unui dosar are la dispoziție mai multe secțiuni: rezumatul generat automat din documente (figura~\ref{fig:manual-briefing}), documentele trimise de client, datele extrase de AI, mesageria cu clientul și cu modelul AI.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=1.1\textwidth]{figs/briefing.png}
+    \caption{Briefing\-ul generat automat din documentele dosarului.}
+    \label{fig:manual-briefing}
+\end{figure}
+
+Pentru încadrarea tarifară, comisionarul introduce o descriere a
+mărfii în limbaj natural și primește o listă de coduri candidate, din care alege codul potrivit (figura~\ref{fig:manual-taric}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figs/taric.png}
+    \caption{Căutarea codului tarifar după o descriere în limbaj natural.}
+    \label{fig:manual-taric}
+\end{figure}
+
+Pentru un cod ales, \textbf{calculatorul de taxe} determină automat valoarea în lei (cu cursul
+valutar preluat automat), taxa vamală, TVA\-ul și costul final estimat al mărfii (figura~\ref{fig:manual-calculator}).
+
+% SCREENSHOT 7 (admin): calculatorul de taxe
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figs/calculator.png}
+    \caption{Calculatorul de taxe: taxă vamală, TVA și cost final pentru un cod tarifar.}
+    \label{fig:manual-calculator}
+\end{figure}
+
+Pentru fiecare dosar există o secțiune de chat, atât cu asistenul AI, cat și cu clientul, pentru a clarifica eventualele nelămuriri cu ambele părți, legate de vreun dosar de import/export (figura~\ref{fig:manual-chat}).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/chat.png}
+    \caption{Mesageria în timp real asociată unui dosar.}
+    \label{fig:manual-chat}
+\end{figure}

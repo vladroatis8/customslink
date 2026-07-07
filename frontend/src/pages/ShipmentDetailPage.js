@@ -7,7 +7,9 @@ import {
     analyzeShipment,
     uploadDocuments,
     uploadFinalDocument,
-    downloadDocument
+    downloadDocument,
+    askAi,
+    updateAnalysis 
 } from '../api/documents';
 import { toast } from 'react-toastify';
 import './AdminPages.css';
@@ -44,6 +46,9 @@ function ShipmentDetailPage() {
     const [searchParams] = useSearchParams();
     const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'briefing');    const [lrn, setLrn] = useState('');
     const [mrn, setMrn] = useState('');
+    const [aiQuestion, setAiQuestion] = useState('');
+    const [aiAnswer, setAiAnswer] = useState('');
+    const [aiAsking, setAiAsking] = useState(false);
 
     useEffect(() => { loadData(); }, [shipmentId]);
 
@@ -78,8 +83,9 @@ function ShipmentDetailPage() {
             setLrn(s.transportDocumentRef || '');
             setMrn(s.mrnNumber || '');
 
-            // AUTO: NOU → ÎN LUCRU la prima deschidere de admin
-            if (s.status === 'NOU' && !statusAutoChanged.current) {
+            // AUTO: NOU sau DOCUMENTE_INCOMPLETE → ÎN LUCRU la deschiderea de admin
+            // (DOCUMENTE_INCOMPLETE: dupa ce clientul a incarcat actele, dosarul revine in lucru)
+            if ((s.status === 'NOU' || s.status === 'DOCUMENTE_INCOMPLETE') && !statusAutoChanged.current) {
                 statusAutoChanged.current = true;
                 try {
                     await updateShipmentStatus(shipmentId, 'IN_LUCRU');
@@ -125,6 +131,15 @@ function ShipmentDetailPage() {
             setShipment(prev => ({ ...prev, mrnNumber: mrn, status: 'LIBER_DE_VAMA' }));
             toast.success('MRN salvat — status: Liber de vamă');
         } catch (e) { toast.error('Eroare la salvarea MRN'); }
+    };
+
+    const handleSaveExtracted = async () => {
+    try {
+        await updateAnalysis(shipmentId, extractedData);
+        toast.success('Date extrase salvate');
+    } catch (e) {
+        toast.error('Eroare la salvarea datelor extrase');
+    }
     };
 
     // Document final → FINALIZAT
@@ -184,6 +199,21 @@ function ShipmentDetailPage() {
             setAnalyzing(false);
         }
     };
+
+    const handleAskAi = async () => {
+    if (!aiQuestion.trim()) { toast.error('Scrie o intrebare'); return; }
+    setAiAsking(true);
+    setAiAnswer('');
+    try {
+        const res = await askAi(shipmentId, aiQuestion);
+        setAiAnswer(res.answer || '(fara raspuns)');
+    } catch (e) {
+        if (e.response?.status === 404) toast.error('Dosarul nu a fost analizat inca.');
+        else toast.error('Eroare la intrebarea AI');
+    } finally {
+        setAiAsking(false);
+    }
+};
 
     // Descarcă/deschide un document — folosește JWT prin axios
     const handleDownload = async (doc) => {
@@ -351,6 +381,7 @@ function ShipmentDetailPage() {
                 <button className={`tab ${activeTab === 'documents' ? 'active' : ''}`} onClick={() => setActiveTab('documents')}>Documente ({documents.length})</button>
                 <button className={`tab ${activeTab === 'data' ? 'active' : ''}`} onClick={() => setActiveTab('data')}>Date extrase</button>
                 <button className={`tab ${activeTab === 'chat' ? 'active' : ''}`} onClick={() => setActiveTab('chat')}>Chat</button>
+                <button className={`tab ${activeTab === 'intreaba' ? 'active' : ''}`} onClick={() => setActiveTab('intreaba')}>Întreabă AI</button>
             </div>
 
             {/* TAB: BRIEFING */}
@@ -476,6 +507,9 @@ function ShipmentDetailPage() {
                         <>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                                 <h3 style={{ margin: 0 }}>Date extrase de AI</h3>
+                                <button className="btn-primary" onClick={handleSaveExtracted} style={{ fontSize: '13px', padding: '6px 14px' }}>
+                                    Salvează
+                                </button>
                             </div>
                             <div className="form-grid">
                                 {Object.entries(extractedData).map(([key, value]) => {
@@ -521,7 +555,33 @@ function ShipmentDetailPage() {
             <div className="card" style={{ padding: 0 }}>
                 <ChatPanel shipmentId={parseInt(shipmentId)} />
             </div>
-)}
+            )}          {activeTab === 'intreaba' && (
+                <div className="card">
+                    <h3 style={{ marginTop: 0 }}>Întreabă asistentul AI despre dosar</h3>
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+                        <input
+                            type="text"
+                            value={aiQuestion}
+                            onChange={(e) => setAiQuestion(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleAskAi(); }}
+                            placeholder="Ex: Cine este expeditorul si din ce tara?"
+                            style={{ flex: 1, minWidth: 0, padding: '10px 12px' }}
+                        />
+                        <button className="btn-primary" onClick={handleAskAi} disabled={aiAsking}
+                            style={{ flex: '0 0 auto', width: 'auto', whiteSpace: 'nowrap', padding: '10px 24px' }}>
+                            {aiAsking ? 'Se gandeste...' : 'Întreabă'}
+                        </button>
+                    </div>
+                    {aiAnswer && (
+                        <div style={{ whiteSpace: 'pre-wrap', fontSize: '14px', lineHeight: '1.7', color: '#374151', background: '#f9fafb', padding: '20px', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                            {aiAnswer}
+                        </div>
+                    )}
+                    <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '12px' }}>
+                        Răspuns generat de AI pe baza analizei dosarului — verifică în documente.
+                    </p>
+                </div>
+            )}
         </div>
     );
 }

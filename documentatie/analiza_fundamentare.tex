@@ -1,0 +1,1001 @@
+\chapter{Analiză și fundamentare teoretică}
+\label{ch:analysis}
+\pagestyle{fancy}
+
+Aplicația reunește mai multe mecanisme cu fundamente teoretice destul de
+diferite: un model de stări pentru ciclul de viață al unui dosar, regăsirea
+semantică a codurilor tarifare, un calcul de taxe pe o structură ierarhică,
+protocoale de comunicare în timp real și de securitate. Capitolul de față le ia
+pe rând și explică principiul din spatele fiecăruia --- modelele, algoritmii și
+protocoalele pe care se sprijină ---, urmărind nu \emph{cum} a fost scris codul,
+ci \emph{de ce} soluția aleasă funcționează.
+
+\section{Modelul teoretic al sistemului distribuit}
+\label{sec:model-distribuit}
+
+Înainte de a intra în mecanismele individuale, merită lămurit cum sunt gândite
+piesele aplicației ca să lucreze împreună. Aplicația nu este un program unic, ci
+un ansamblu de componente independente, fiecare ocupându-se de o singură parte
+din problemă. Această secțiune tratează, la nivel teoretic, principiul după care
+a fost făcută această împărțire și consecințele lui asupra felului în care
+componentele comunică și își păstrează datele consistente.
+
+\subsection{Descompunerea pe contexte delimitate}
+
+Punctul de plecare al organizării este ideea de \emph{context delimitat}
+(\emph{bounded context}): fiecare componentă acoperă un domeniu bine conturat al
+problemei, deține datele acelui domeniu și expune restului doar ceea ce e nevoie,
+prin granițe clare. Formal, sistemul poate fi privit ca o mulțime de astfel de
+contexte independente:
+\[
+	S = \{\, S_{\text{auth}},\; S_{\text{util}},\; S_{\text{transp}},\;
+	S_{\text{doc}},\; S_{\text{notif}},\; S_{\text{chat}},\; S_{\text{taric}} \,\}
+\]
+corespunzând autentificării, utilizatorilor, transporturilor (dosarele),
+documentelor, notificărilor, chatului și clasificării tarifare.
+
+Criteriul după care un domeniu devine un context separat este dublu: tot ce ține
+strâns laolaltă --- date și operații care se schimbă împreună --- rămâne
+împreună (\emph{coeziune mare}), iar ceea ce nu are legătură directă este ținut
+separat (\emph{cuplare slabă}). Avantajul teoretic al acestei separări este că un
+context poate fi înțeles și raționat izolat: pentru a discuta despre regulile
+clasificării tarifare nu trebuie să cunoști felul în care sunt stocate mesajele
+de chat. Granițele dintre contexte devin astfel singurele puncte în care
+componentele trebuie să „se înțeleagă", restul rămânând detaliu intern al
+fiecăreia.
+
+\subsection{Modele de interacțiune: sincron și asincron}
+
+Contextele nu trăiesc izolat; ele colaborează, însă o fac în două moduri diferite,
+alese după natura interacțiunii.
+
+Primul este modelul \textbf{sincron}, de tip cerere--răspuns: un apelant trimite
+o cerere și așteaptă răspunsul înainte de a continua. Este modelul firesc pentru
+acțiunile pornite de utilizator, unde rezultatul este necesar imediat --- de
+exemplu, cererea de sugestii de cod tarifar pentru o descriere de marfă. Aici
+fluxul este blocant prin definiție: nu are sens să afișezi nimic până nu vine
+lista de coduri.
+
+Al doilea este modelul \textbf{asincron}, bazat pe mesaje: o componentă anunță
+că s-a întâmplat ceva (un \emph{eveniment}) și își continuă treaba, fără să
+aștepte și fără să-i pese cine reacționează. Un intermediar --- un \emph{broker}
+de mesaje --- preia evenimentul și îl livrează componentelor interesate. Acest
+model se potrivește acțiunilor care pot fi tratate „în fundal". În aplicație,
+atunci când se încarcă un document marcat ca \emph{final}, contextul documentelor
+publică un eveniment, iar contextul notificărilor reacționează și înștiințează
+utilizatorul, fără ca primul să fie nevoit să-l aștepte pe al doilea. Tot pe acest principiu,
+analiza propriu-zisă a unui document --- un apel lent către modelul de limbaj ---
+este pusă într-o coadă de lucru și executată asincron, astfel încât utilizatorul
+care a încărcat documentul să nu rămână blocat în așteptarea rezultatului.
+
+Diferența esențială dintre cele două ține de \emph{cuplarea temporală}. În
+modelul sincron, apelantul și apelatul trebuie să fie disponibili în același
+moment. În cel asincron, această legătură dispare: emițătorul nu trebuie să știe
+cine îi consumă mesajul, iar dacă destinatarul este momentan indisponibil,
+mesajul îl așteaptă în coadă, în loc să se piardă. Alegerea între cele două nu
+este, așadar, una de gust: ceea ce utilizatorul așteaptă pe loc se tratează
+sincron, iar ceea ce poate fi amânat fără a-l bloca se tratează asincron.
+
+\subsection{Consistența datelor și teorema CAP}
+
+Pentru că fiecare context își ține datele în propria bază de date, la care numai
+el are acces direct, sistemul este, prin construcție, un \emph{sistem de date
+distribuit}. Iar sistemele distribuite se lovesc de o limitare teoretică
+fundamentală, formulată de teorema CAP: în prezența unei \emph{partiționări} a
+rețelei (P) --- adică atunci când componentele nu se mai pot „auzi" între ele
+---, un sistem nu poate oferi simultan și consistență tare (C), și disponibilitate
+(A). Cum partiționările sunt inevitabile într-un sistem distribuit real,
+alegerea practică se face între celelalte două.
+
+Este important însă de observat că teorema CAP nu „etichetează" un întreg sistem
+uniform, ci descrie un compromis care se face la nivelul fiecărei interacțiuni.
+În aplicația de față coexistă două tipuri de căi de comunicare, cu răspunsuri
+diferite la acest compromis.
+
+Majoritatea interacțiunilor dintre contexte sunt \textbf{sincrone}: un context
+interoghează direct un altul și are nevoie de răspuns pentru a-și continua
+treaba --- de exemplu, contextul transporturilor cere contextului utilizatorilor
+datele proprietarului unui dosar. Pe aceste căi nu se pune problema unor date
+„învechite", fiindcă răspunsul este întotdeauna proaspăt; în schimb, prețul este
+o \emph{cuplare la disponibilitate}: dacă în timpul unei partiționări contextul
+interogat nu poate fi atins, operația pur și simplu eșuează. Pe aceste căi,
+așadar, sistemul sacrifică disponibilitatea, nu corectitudinea --- preferă să
+refuze, decât să răspundă greșit.
+
+Excepția o constituie \textbf{calea de evenimente}: atunci când se încarcă un
+document marcat ca \emph{final}, contextul documentelor publică un eveniment, iar
+contextul notificărilor îl consumă \emph{în cele din urmă}. Abia aici apare
+\emph{consistența eventuală}: emițătorul rămâne disponibil indiferent de starea
+consumatorului, iar între momentul publicării și cel al prelucrării există o
+scurtă fereastră în care cele două contexte nu „văd" încă aceeași stare, dar
+converg către ea. Această cale, realizată prin broker, este singura care se
+comportă cu adevărat în spiritul AP (disponibilitate și toleranță la
+partiționare).
+
+Concluzia este că arhitectura nu este uniform „de tip AP", ci \emph{mixtă}, în
+mod deliberat: sincronă acolo unde un răspuns proaspăt și corect este necesar
+imediat și unde un răspuns învechit ar fi greșit, și asincronă acolo unde o mică
+întârziere este inofensivă, precum la notificări. Valoarea teoremei CAP aici nu
+stă în a pune o etichetă pe tot sistemul, ci în a oferi un cadru pentru a
+raționa, separat, compromisul ales pe fiecare tip de cale.
+
+\subsection{Argumentul arhitecturii poliglote}
+
+O ultimă consecință teoretică a descompunerii pe contexte este libertatea de a
+alege, pentru fiecare, instrumentul cel mai potrivit. Problemele rezolvate de
+aplicație sunt de naturi foarte diferite: gestiunea dosarelor, a utilizatorilor
+și a documentelor este, în esență, logică de business tranzacțională, în timp ce
+clasificarea tarifară înseamnă prelucrare de limbaj natural și calcul cu vectori
+--- o cu totul altă lume, cu unelte specializate.
+
+Într-o aplicație monolitică, aceste două lumi ar fi fost forțate să coexiste în
+aceeași tehnologie, aleasă printr-un compromis care nu ar fi avantajat pe niciuna.
+Separarea pe contexte ridică această constrângere: contextul de clasificare poate
+trăi în ecosistemul potrivit prelucrării vectoriale, iar contextele de gestiune
+în cel potrivit logicii de business, comunicând între ele doar prin granițele lor
+bine definite. Decuplarea contextului computațional (clasificarea) de cele
+tranzacționale nu este, prin urmare, doar o opțiune de organizare, ci un argument
+ingineresc: fiecare problemă este rezolvată cu unealta gândită pentru ea.
+
+\section{Modelarea fluxului dosarului ca automat finit}
+\label{sec:automat-stari}
+
+Un dosar de transport nu trăiește oricum: el urmează un ciclu de viață cu reguli
+clare, în care anumite treceri sunt permise, iar altele nu au niciun sens. Un
+dosar abia creat nu poate fi declarat dintr-odată „finalizat", la fel cum nu poți
+acorda liberul de vamă unui dosar care nici măcar nu a fost depus. Tocmai pentru
+că aceste reguli sunt stricte, fluxul se pretează la o descriere riguroasă, sub
+forma unui \emph{automat finit determinist} (AFD) --- un model în care procesul
+birocratic devine logică precisă.
+
+\subsection{Definiția formală}
+
+Ciclul de viață al unui dosar poate fi descris ca un automat finit determinist,
+adică un tuplu
+\[
+	M = (Q,\ \Sigma,\ \delta,\ q_0,\ F),
+\]
+unde fiecare element are o semnificație concretă în aplicație:
+
+\begin{itemize}
+	\item $Q$ este mulțimea \textbf{stărilor} în care se poate afla un dosar:
+	\[
+		Q = \{\, \mathit{NOU},\ \mathit{IN\_LUCRU},\ \mathit{DOCUMENTE\_INCOMPLETE},\
+		\mathit{DEPUS},\ \mathit{LIBER\_DE\_VAMA},\ \mathit{FINALIZAT},\ \mathit{ANULAT} \,\};
+	\]
+
+	\item $\Sigma$ este mulțimea \textbf{evenimentelor} care pot declanșa o
+	trecere --- preluarea dosarului de către comisionar, constatarea unor
+	documente lipsă, completarea lor, depunerea declarației, acordarea liberului
+	de vamă, finalizarea și anularea;
+
+	\item $\delta: Q \times \Sigma \rightarrow Q$ este \textbf{funcția de
+	tranziție}, care spune în ce stare ajunge dosarul atunci când, aflându-se
+	într-o anumită stare, are loc un anumit eveniment;
+
+	\item $q_0 = \mathit{NOU}$ este \textbf{starea inițială}: orice dosar pornește
+	de aici, în momentul creării;
+
+	\item $F = \{\, \mathit{FINALIZAT},\ \mathit{ANULAT} \,\}$ este mulțimea
+	\textbf{stărilor finale} (de absorbție), din care dosarul nu mai iese.
+\end{itemize}
+
+Vizual, automatul arată ca în Figura~\ref{fig:automat}: se observă starea
+inițială, stările de absorbție, traseul normal al unui dosar și revenirea la
+client în cazul documentelor incomplete.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=\textwidth]{figs/automat_stari.pdf}
+	\caption{Automatul finit al ciclului de viață al unui dosar. Starea inițială
+	este $\mathit{NOU}$; $\mathit{FINALIZAT}$ și $\mathit{ANULAT}$ sunt stări de
+	absorbție. Tranzițiile sunt etichetate cu evenimentele care le declanșează,
+	iar gărzile apar între paranteze drepte (LRN pentru depunere, MRN pentru
+	liberul de vamă). Anularea este posibilă din orice stare activă.}
+	\label{fig:automat}
+\end{figure}
+
+\subsection{Funcția de tranziție}
+
+Funcția $\delta$ se citește cel mai ușor sub formă de tabel: pe fiecare rând,
+o stare curentă, evenimentul care o declanșează și starea în care se ajunge
+(Tabelul~\ref{tab:tranzitii}).
+
+\begin{table}[ht]
+	\centering
+	\caption{Funcția de tranziție $\delta$ a automatului dosarului.}
+	\label{tab:tranzitii}
+	\small
+	\begin{tabular}{|p{4.3cm}|p{5.0cm}|p{4.0cm}|}
+		\hline
+		\textbf{Stare curentă} & \textbf{Eveniment declanșator} & \textbf{Stare următoare} \\
+		\hline
+		NOU & Preluarea dosarului de către comisionar & IN\_LUCRU \\
+		\hline
+		IN\_LUCRU & Constatarea unor documente lipsă & DOCUMENTE\_INCOMPLETE \\
+		\hline
+		DOCUMENTE\_INCOMPLETE & Încărcarea documentelor lipsă de către client & IN\_LUCRU \\
+		\hline
+		IN\_LUCRU & Depunerea declarației la vamă & DEPUS \\
+		\hline
+		DEPUS & Acordarea liberului de vamă & LIBER\_DE\_VAMA \\
+		\hline
+		LIBER\_DE\_VAMA & Finalizarea dosarului & FINALIZAT \\
+		\hline
+		(orice stare activă) & Anularea dosarului & ANULAT \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Se observă că $\delta$ este o funcție \emph{parțială}: nu este definită pentru
+orice combinație stare--eveniment, ci doar pentru cele care au sens. Tocmai
+absențele din tabel sunt cele care dau valoare modelului: pentru perechea
+$(\mathit{NOU},\ \text{finalizare})$ nu există nicio tranziție, ceea ce înseamnă,
+formal, că un dosar nu poate sări direct de la creare la finalizare.
+
+\subsection{Tranziții condiționate}
+
+Funcția de tranziție spune \emph{ce} treceri sunt posibile, dar nu și \emph{în ce
+condiții}. În realitate, unele tranziții cer mai mult decât simpla lor existență
+în $\delta$: ele au asociate \emph{gărzi} --- condiții suplimentare care trebuie
+îndeplinite pentru ca trecerea să aibă loc. Două astfel de gărzi reflectă reguli
+proprii domeniului vamal:
+
+\begin{itemize}
+	\item trecerea în $\mathit{DEPUS}$ este permisă doar dacă dosarul are completat
+	numărul de referință al declarației (LRN) --- nu se poate „depune" o declarație
+	care nu există încă;
+	\item trecerea în $\mathit{LIBER\_DE\_VAMA}$ este permisă doar dacă dosarul are
+	completat numărul de înregistrare al declarației acceptate de vamă (MRN) ---
+	liberul de vamă presupune, prin definiție, o declarație deja înregistrată.
+\end{itemize}
+
+Cu aceste condiții, modelul nu mai este un automat finit „pur", ci unul
+\emph{cu gărzi} (un automat extins): o tranziție $(q, e) \rightarrow q'$ are loc
+numai dacă $e$ este permis din starea $q$ \emph{și} garda asociată ei este
+satisfăcută. Practic, fiecare schimbare de stare trece printr-un singur punct de
+control, care verifică mai întâi dacă trecerea este definită în $\delta$ și apoi
+dacă gărzile ei sunt îndeplinite; în caz contrar, trecerea este respinsă.
+
+\subsection{Proprietăți ale modelului}
+
+Câteva proprietăți ale acestui automat merită subliniate, fiindcă ele garantează
+că fluxul se comportă „cuminte".
+
+\textbf{Determinism.} Pentru orice stare și orice eveniment, funcția $\delta$ duce
+în cel mult o stare următoare. Cu alte cuvinte, dintr-o situație dată, un
+eveniment produce un rezultat unic și previzibil --- nu există ambiguitate cu
+privire la ce se întâmplă cu dosarul.
+
+\textbf{Interzicerea tranzițiilor nevalide.} Pentru că $\delta$ este definită
+\emph{numai} pentru trecerile legitime, orice succesiune de evenimente care ar
+duce la o stare imposibilă este, prin model, exclusă. Regulile de business
+(„nu poți depune un dosar fără să-l fi luat în lucru") sunt astfel codificate
+direct în structura automatului, nu lăsate pe seama unor verificări răzlețe.
+
+\textbf{Revenirea controlată.} Singura „buclă" din model este perechea
+$\mathit{IN\_LUCRU} \leftrightarrow \mathit{DOCUMENTE\_INCOMPLETE}$: dacă lipsesc
+acte, dosarul se întoarce la client pentru completări, apoi revine în lucru.
+Aceasta nu este o scăpare, ci o reflectare fidelă a realității --- un dosar poate
+trece de mai multe ori prin completări înainte de a fi gata de depunere.
+
+\textbf{Absența blocajelor.} Din orice stare în care ar putea ajunge, dosarul are
+întotdeauna o cale către o stare de absorbție --- fie spre $\mathit{FINALIZAT}$,
+pe traseul normal, fie spre $\mathit{ANULAT}$, prin anulare. Chiar și bucla de
+completări poate fi părăsită oricând (prin depunere sau anulare), astfel încât un
+dosar nu poate rămâne „prins" la nesfârșit într-o stare intermediară. Această
+proprietate --- garanția că procesul ajunge mereu, în cele din urmă, într-un punct
+final --- este esențială pentru un flux de lucru pe care utilizatorii trebuie să
+se poată baza.
+
+\section{Regăsirea în două etape a codurilor TARIC}
+\label{sec:regasire-taric}
+
+Cea mai delicată sarcină a aplicației este sugerarea codului tarifar potrivit
+pentru o marfă, pornind doar de la descrierea ei în cuvinte obișnuite. Problema
+e grea din două motive: catalogul are zeci de mii de coduri, iar limbajul în care
+sunt scrise codurile (tehnic, juridic) diferă mult de cel în care un utilizator
+descrie marfa. Soluția adoptată combină două idei: mai întâi o căutare rapidă,
+\emph{după sens}, care scoate un grup de candidați plauzibili, apoi o a doua
+trecere, mai atentă, care îi reordonează și păstrează cei mai buni. De aici și
+numele de regăsire „în două etape".
+
+\subsection{De la cuvinte la sens: reprezentarea vectorială}
+
+O căutare clasică, după cuvinte exacte, eșuează aici tocmai pentru că potrivește
+\emph{litere}, nu \emph{înțeles}: cine caută „autoturism" nu va găsi un cod scris
+ca „vehicule terestre cu motor cu piston". Acest \emph{decalaj de vocabular} este
+problema centrală pe care trebuie să o rezolve sistemul.
+
+Ideea care o rezolvă este reprezentarea textului ca un vector de numere care îi
+prinde sensul. Formal, un model de \emph{embedding} este o funcție
+\[
+	\phi : T \rightarrow \mathbb{R}^{d}
+\]
+care proiectează orice text $t \in T$ într-un punct dintr-un spațiu cu $d$
+dimensiuni; în aplicație, $d = 768$. Proprietatea utilă a acestei proiecții este
+că texte apropiate ca \emph{înțeles} ajung în puncte apropiate în spațiu, chiar
+dacă folosesc cuvinte complet diferite. Astfel, „autoturism" și descrierea
+oficială a automobilelor ajung vecine, deși nu împart niciun cuvânt. Modelul
+folosit (un model multilingv preantrenat din familia \emph{MPNet}) nu este
+antrenat de la zero pentru această lucrare, ci folosit ca atare pentru a produce
+aceste reprezentări.
+
+\subsection{Măsura de similaritate}
+
+Odată ce textele sunt puncte într-un spațiu, „cât de asemănătoare" sunt două
+texte devine o întrebare geometrică. Măsura folosită este \emph{similaritatea
+cosinus}: cosinusul unghiului dintre cei doi vectori. Pentru doi vectori
+$A, B \in \mathbb{R}^{d}$,
+\[
+	\mathrm{sim}(A, B) = \cos\theta = \frac{A \cdot B}{\lVert A \rVert\, \lVert B \rVert}
+	= \frac{\sum_{i=1}^{d} A_i B_i}{\sqrt{\sum_{i=1}^{d} A_i^{2}}\ \sqrt{\sum_{i=1}^{d} B_i^{2}}}.
+\]
+Valoarea este cu atât mai mare (apropiată de $1$) cu cât vectorii „arată în
+aceeași direcție", adică au sens apropiat. Se alege cosinusul, și nu distanța
+obișnuită, tocmai pentru că aici contează \emph{direcția} (sensul), nu lungimea
+vectorului. În practică, baza de date vectorială stochează codurile deja
+transformate în vectori și poate ordona rezultatele direct după această măsură.
+
+\subsection{Etapa 1: regăsire semantică rapidă}
+
+Prima etapă transformă descrierea primită într-un vector și caută, printre toate
+codurile, pe cele mai apropiate ca sens. Aici apare însă o problemă de scară:
+compararea exactă a interogării cu fiecare dintre zecile de mii de coduri ar fi
+prea lentă. Soluția este \emph{căutarea aproximativă a celor mai apropiați
+vecini}: în loc să se compare cu toate, vectorii sunt organizați într-o structură
+de tip graf de proximitate (algoritmul HNSW --- \emph{Hierarchical Navigable
+Small World}), care permite găsirea celor mai apropiați vecini în timp aproape
+logaritmic, păstrând totuși o acuratețe ridicată. Renunțând la garanția
+exactității absolute, se câștigă enorm în viteză --- un compromis pe deplin
+justificat, de vreme ce oricum urmează o a doua etapă de filtrare.
+
+La final, această etapă nu întoarce un singur cod, ci un \emph{grup} mai larg de
+candidați (în aplicație, primii 40). Motivul este simplu: etapa 1 este rapidă,
+dar aproximativă, așa că se păstrează un grup generos, pentru a crește șansa ca
+răspunsul corect să se afle undeva în el, urmând ca etapa a doua să-l scoată în
+față.
+
+\subsection{Etapa 2: reordonarea cu un cross-encoder}
+
+Modelul din prima etapă este un \emph{bi-encoder}: codifică interogarea și fiecare
+cod \emph{separat}, în vectori, și apoi îi compară. Această separare îl face rapid
+(vectorii codurilor pot fi calculați dinainte), dar și mai puțin precis, fiindcă
+nu „citește" niciodată interogarea și codul împreună.
+
+A doua etapă folosește un model de tip \emph{cross-encoder}, care primește
+perechea (descriere, cod-candidat) \emph{împreună} și produce un scor de
+relevanță analizând direct legătura dintre cele două. Un astfel de model este mult
+mai precis, dar și mult mai costisitor: nu se pot precalcula scoruri, fiecare
+pereche trebuie evaluată pe loc. De aceea el nu poate fi aplicat întregului catalog
+--- ar fi mult prea lent ---, ci doar celor 40 de candidați aleși de etapa 1.
+Aceștia sunt reordonați după scorul de relevanță al cross-encoder-ului, iar
+primii 5 sunt prezentați comisionarului, care alege dintre ei codul potrivit.
+Sistemul propune, așadar, o listă scurtă de candidați, însă decizia --- și
+răspunderea --- rămân ale operatorului uman, nu ale algoritmului. Acesta este
+principiul \emph{human-in-the-loop}: rolul regăsirii nu este de a decide automat,
+ci de a restrânge zecile de mii de coduri la câteva variante pe care expertul le
+poate cântări rapid.
+
+Combinația aceasta --- regăsire largă și rapidă, urmată de reordonare îngustă și
+precisă --- este un tipar consacrat în regăsirea informației, tocmai pentru că
+îmbină avantajele ambelor: viteza primei etape și precizia celei de-a doua.
+
+\subsection{Limita rămasă: decalajul de vocabular}
+
+Înainte de regăsire, descrierea este tradusă din română în engleză, fiindcă atât
+catalogul, cât și modelele lucrează cel mai bine în engleză; este însă o traducere
+literală, nu o reformulare în limbajul tehnic al nomenclatorului. De aceea,
+decalajul de vocabular nu dispare complet: atunci când distanța dintre cuvintele
+uzuale și cele oficiale este foarte mare, regăsirea semantică poate rata codul
+corect, chiar dacă reordonarea cu cross-encoder atenuează simțitor problema.
+Această limitare este asumată deschis și constituie una dintre direcțiile firești
+de îmbunătățire viitoare.
+
+\section{Motorul de calcul al taxelor vamale}
+\label{sec:calcul-taxe}
+
+Odată ales codul tarifar, aplicația poate estima taxele datorate la vămuire.
+Acesta nu este un simplu produs între o valoare și un procent: presupune mai
+întâi găsirea cotei corecte --- care depinde atât de cod, cât și de țara de
+origine a mărfii, într-un nomenclator organizat ierarhic ---, apoi conversia
+valorii în lei și, în final, aplicarea taxei vamale și a TVA-ului într-o
+\emph{cascadă}.
+
+\subsection{Structura ierarhică a nomenclatorului}
+
+Codurile tarifare nu sunt etichete plate, ci au o structură de arbore. Primele
+cifre dau categoria largă, iar fiecare cifră adăugată rafinează încadrarea:
+primele două cifre formează capitolul, primele patru poziția, primele șase
+subpoziția, până la codul complet de zece cifre, cel mai specific. „Părinții"
+unui cod se obțin scurtându-l: dintr-un cod de zece cifre se ajunge la cel de
+opt, apoi de șase, apoi de patru.
+
+Important pentru calcul este că o cotă de taxă nu este neapărat definită la
+nivelul cel mai specific. Un cod de zece cifre poate să nu aibă o cotă proprie,
+moștenind-o de la un strămoș al său din arbore. De aceea, determinarea cotei nu
+înseamnă o simplă căutare a codului exact, ci o navigare prin acest arbore.
+
+\subsection{Determinarea cotei: căutare ierarhică și reguli de origine}
+
+Cota aplicabilă depinde de două lucruri deodată: nivelul din arbore și originea
+mărfii. În privința originii, o țară poate beneficia de o \emph{preferință
+tarifară} --- o cotă redusă sau nulă acordată special acelei origini ---, iar în
+lipsa unei preferințe se aplică \emph{taxa generală pentru țări terțe} (ERGA
+OMNES), valabilă pentru orice origine. Căutarea combină ambele dimensiuni și
+urmează pașii:
+
+\begin{enumerate}
+	\item se pornește de la nivelul cel mai specific al codului (zece cifre);
+	\item se caută o preferință tarifară care corespunde originii mărfii; dacă
+	există, aceasta este cota folosită;
+	\item altfel, se caută cota generală pentru țări terțe (ERGA OMNES) la același
+	nivel; dacă există, aceasta este folosită;
+	\item dacă la nivelul curent nu se găsește nicio cotă, se urcă la nivelul
+	părinte (cu mai puține cifre) și se reia de la pasul 2;
+	\item dacă nu se găsește o cotă nici la cel mai general nivel, codul nu poate
+	fi tarifat automat.
+\end{enumerate}
+
+Nivelurile parcurse la urcare sunt, în ordine, $10 \rightarrow 8 \rightarrow 6
+\rightarrow 4$ cifre. Această strategie de tip „coboară cât poți de specific, dar
+urcă dacă e nevoie" garantează că se folosește cea mai specifică cotă aplicabilă,
+fără a rămâne însă fără răspuns atunci când codul exact nu are o măsură proprie.
+
+\subsection{Valoarea în vamă și conversia valutară}
+
+Baza pe care se aplică taxele este \emph{valoarea în vamă}, calculată după
+modelul CIF (\emph{Cost, Insurance, Freight}): la valoarea mărfii se adaugă
+transportul și asigurarea. Cum marfa este, de regulă, facturată în altă monedă,
+această valoare se convertește în lei folosind cursul de schimb oficial al
+zilei. Notând cu $r$ cursul monedei față de leu (cu $r = 1$ pentru lei),
+valoarea în vamă în lei este
+\[
+	\mathrm{CIF}_{\text{RON}} = \big(\text{valoare} \cdot \text{cantitate}
+	+ \text{transport} + \text{asigurare}\big) \cdot r.
+\]
+Cursul este preluat o dată pe zi și păstrat local; dacă sursa oficială este
+momentan indisponibilă, se folosește ultimul curs cunoscut, astfel încât calculul
+să poată continua.
+
+\subsection{Cascada de taxe}
+
+Pe baza valorii în vamă și a cotei găsite, taxa vamală este
+\[
+	\text{taxa} = \mathrm{CIF}_{\text{RON}} \cdot \frac{d}{100},
+\]
+unde $d$ este cota procentuală. Important este că TVA-ul nu se aplică pe valoarea
+mărfii, ci pe valoarea în vamă \emph{plus} taxa vamală --- de aici și caracterul
+de cascadă al calculului:
+\[
+	\text{baza}_{\text{TVA}} = \mathrm{CIF}_{\text{RON}} + \text{taxa},
+	\qquad \text{TVA} = \text{baza}_{\text{TVA}} \cdot 0{,}19,
+\]
+cota standard de TVA fiind de $19\%$. Totalul taxelor și costul final al mărfii
+ajunse („landed cost") rezultă imediat:
+\[
+	\text{total taxe} = \text{taxa} + \text{TVA},
+	\qquad \text{cost final} = \mathrm{CIF}_{\text{RON}} + \text{total taxe}.
+\]
+
+\subsection{Cazuri care nu se pot calcula automat}
+
+Modelul de mai sus funcționează atunci când cota este un procent simplu. În
+realitate, unele măsuri tarifare sunt exprimate prin formule mai complicate ---
+taxe specifice (o sumă fixă pe unitate de cantitate) sau combinații ale acestora.
+Astfel de cazuri nu pot fi rezolvate printr-o simplă înmulțire, așa că sistemul
+nu forțează un rezultat: le semnalează ca necesitând analiză manuală, în loc să
+ofere o cifră greșită.
+
+În plus, anumite categorii de mărfuri --- alcoolul, produsele din tutun și
+combustibilii --- sunt supuse \emph{accizelor}, taxe separate care nu fac parte
+din cotele de mai sus. Pentru codurile din aceste capitole, sistemul adaugă un
+avertisment, atrăgând atenția că la taxele calculate se mai adaugă și accizele,
+care se determină după reguli proprii. Și aici, principiul este același: mai bine
+un avertisment onest decât un total fals.
+
+\section{Analiza documentelor cu modele de limbaj}
+\label{sec:analiza-documente}
+ 
+Fiecărui dosar i se atașează documente (facturi, documente de transport, certificate), din care comisionarul trebuie să scoată mereu aceleași informații. Făcută manual, peste documente în formate și limbi diferite, munca este lentă și
+predispusă la greșeli. Aplicația o ușurează folosind un model de limbaj care „citește" documentele și produce, dintr-o singură trecere, două lucruri: un set
+de date structurate și un rezumat al dosarului.
+  
+Dificultatea vine din varietatea documentelor. Tipurile diferă (facturi, documente de transport, certificate de origine, declarații), la fel formatele (PDF nativ, scanări, fotografii făcute cu telefonul) și limbile în care sunt redactate (română, engleză, germană, franceză, italiană, turcă). Din toate, însă, comisionarul are de scos mereu aproximativ aceleași informații: expeditorul,
+destinatarul, valoarea, moneda, greutățile, originea și codul tarifar.
+ 
+\subsection{De la șabloane la modele de limbaj}
+ 
+Abordarea clasică folosește recunoaștere optică a textului (OCR), urmată de șabloane sau reguli scrise pentru fiecare tip de document. O astfel de soluție este instabilă deoarece regulile sunt legate de un anumit aspect al paginii (de pildă, valoarea totală căutată mereu în colțul din dreapta-jos), se strică la prima factură cu alt format sau în altă limbă și cer mentenanță constantă, pe măsură ce
+apar furnizori cu formate noi.
+ 
+Integrarea modelelor multimodale aduce o evoluție majoră în procesarea fluxurilor de date. Documentele, fie în format PDF, fie ca imagini, se analizează direct, fără a se mai apela la un modul independent de recunoaștere a textului (OCR). Potrivirea câmpurilor se bazează pe analiza contextuală a documentului, nefiind necesară configurarea prealabilă a unor șabloane fixe de structură
+  
+Toate documentele unui dosar sunt analizate împreună, ca modelul să poată corela informațiile dintre ele (de exemplu, să verifice că valoarea din factură coincide
+cu cea din documentul de transport). Rezultatul are două părți. 
+\begin{itemize}
+    \item Prima este un set de date structurate, sub formă de perechi cheie-valoare: expeditor (nume, adresă, cod fiscal, țară), destinatar, valoare totală, monedă, greutate brută și  netă, număr de colete, țară de origine, cod tarifar și 
+    descrierea mărfii.
+    
+    \item A doua este un briefing, adică un rezumat profesional al 
+    dosarului, în limba română.
+\end{itemize}
+
+\subsection{CAG (Generare Asistată de Context)}
+ 
+Un model de limbaj nu deține informații preexistente despre cazurile particulare, el cunoscând doar datele generale pe care a fost antrenat inițial. Prin urmare, atunci când se lucrează cu documentele dintr-un dosar specific, trebuie să îi fie pus la dispoziție acest context în mod direct. Integrarea acestor documente în fluxul de lucru al modelului se poate prin mai multe metode, printre care:
+\begin{itemize}
+	\item \textbf{RAG} (regăsire augmentată): se caută fragmente relevante într-o bază mare de dat și doar acestea ajung la model;
+	\item \textbf{CAG} : tot contextul relevant este
+	pus direct în fereastra modelului, la fiecare cerere.
+    Optimizarea prin cache: contextul este stocat de partea modelului și refolosit
+	între cereri;
+\end{itemize}
+ 
+Aplicația folosește CAG~\cite{devto_cag}. Diferența față de RAG este rezumată în
+Tabelul~\ref{tab:ragcag} și ilustrată în Figura~\ref{fig:cag}.
+ 
+\begin{table}[ht]
+	\centering
+	\caption{Comparație între RAG și CAG.}
+	\label{tab:ragcag}
+	\small
+	\begin{tabular}{|p{3.0cm}|p{5.3cm}|p{5.3cm}|}
+		\hline
+		\textbf{Aspect} & \textbf{RAG} & \textbf{CAG} \\
+		\hline
+		Implementare & Pipeline cu bază vectorială, embeddings și regăsire & Datele sunt puse direct în fereastra de context \\
+		\hline
+		Pași & Embeddings, stocare, căutare de fragmente, trimitere la model & Încărcarea contextului odată cu promptul\\
+		\hline
+		Acuratețe & Depinde de strategia de fragmentare și de regăsire & Maximă, prin accesul simultan la toate datele. \\
+		\hline
+		Scalabilitate & Colecții uriașe, peste limita ferestrei &  Limitare impusă de fereastra de context a modelului. \\
+		\hline
+	\end{tabular}
+\end{table} 
+ 
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{figs/cag.png}
+	\caption{Principiul CAG: interogarea, împreună cu contextul, ajunge la model,
+	care întoarce un răspuns bazat pe context. Sursă:~\cite{devto_cag}.}
+	\label{fig:cag}
+\end{figure}
+
+CAG se potrivește aici din mai multe motive. Documentele unui dosar încap în
+fereastra de context, așa că nu e nevoie de un pas de căutare. Contextul se
+schimbă de la un dosar la altul, deci o stocare în cache ar aduce puțin.
+Ferestrele de context ale modelelor moderne sunt foarte mari, de la sute de mii
+până la milioane de tokeni, suficiente pentru documentele unui dosar. Iar fiecare
+analiză rămâne completă în sine, simplă de implementat și de urmărit.
+  
+Pe lângă analiza inițială, comisionarul poate pune întrebări libere despre un
+dosar. Se aplică același principiu: la fiecare întrebare, datele deja extrase și
+briefing-ul sunt oferite modelului drept context, iar el răspunde pe baza lor, nu
+din cunoștințe generale. Asistentul rămâne astfel legat de dosarul concret, iar
+documentele devin o sursă pe care operatorul o poate interoga în limbaj natural.
+ 
+\subsection{Limite și compromisuri}
+ 
+Abordarea are și costuri, recunoscute deschis:
+\begin{itemize}
+	\item \textbf{fereastra de context este finită:} un dosar cu foarte multe
+	documente sau cu documente voluminoase ar putea, în principiu, să o depășească;
+	\item \textbf{cost și latență:} fiindcă nu reține nimic în cache, CAG
+	retrimite tot contextul la fiecare cerere, deci consumă mai mult decât varianta
+	cu informație preîncărcată. Este un compromis acceptat, de vreme ce contextul
+	oricum se schimbă de la un dosar la altul;
+	\item \textbf{modelul poate greși:} chiar cu instrucțiunea de a nu inventa,
+	modelul poate uneori interpreta greșit un document, așa că rezultatul rămâne un
+	punct de plecare verificat de comisionar (human-in-the-loop).
+\end{itemize}
+
+\section{Comunicarea în timp real}
+\label{sec:comunicare-realtime}
+
+Un dosar de transport nu este doar un container de documente, ci și locul în care
+comisionarul și clientul țin legătura: o întrebare despre un act lipsă, o
+lămurire asupra valorii, o confirmare. Pentru ca acest schimb să fie util, el
+trebuie să fie \emph{instantaneu} --- un mesaj trimis de o parte trebuie să apară
+la cealaltă fără ca aceasta să reîncarce pagina sau să verifice manual. Această
+secțiune tratează principiul teoretic care face posibilă o asemenea livrare
+imediată și motivul pentru care modelul obișnuit de comunicare al web-ului nu îi
+este suficient.
+
+\subsection{Limita modelului cerere--răspuns}
+
+Restul aplicației comunică prin modelul clasic al web-ului, \emph{cerere--răspuns}:
+clientul (browserul) inițiază mereu dialogul printr-o cerere HTTP, iar serverul
+doar răspunde. Acest model este perfect potrivit pentru cele mai multe operații
+--- încărcarea unui document, schimbarea stării unui dosar ---, fiindcă acolo
+acțiunea pornește întotdeauna de la utilizator. El are însă o asimetrie
+fundamentală: serverul nu poate vorbi din proprie inițiativă. Dacă un mesaj nou
+sosește pe server, acesta nu are cum să-l împingă către celălalt participant; nu
+poate decât să aștepte ca acela să întrebe.
+
+Singura cale de a simula livrarea imediată peste acest model este
+\emph{interogarea repetată} (\emph{polling}): clientul întreabă serverul, la
+intervale scurte, „au apărut mesaje noi?". Soluția funcționează, dar este
+risipitoare prin construcție:
+
+\begin{itemize}
+	\item \textbf{trafic în gol:} marea majoritate a cererilor se întorc fără nicio
+	noutate, încărcând inutil rețeaua și serverul;
+	\item \textbf{întârziere inevitabilă:} un mesaj apare, în cel mai rău caz, abia
+	după un interval întreg de la sosirea lui --- exact cât e pauza dintre două
+	interogări;
+	\item \textbf{compromis fără margine bună:} cu cât se dorește o livrare mai
+	promptă, cu atât interogarea trebuie să fie mai deasă, deci mai costisitoare.
+\end{itemize}
+
+Problema reală nu este, așadar, una de reglaj, ci de model: cerere--răspunsul nu
+permite serverului \emph{să inițieze} o comunicare.
+
+\subsection{WebSocket: canalul bidirecțional persistent}
+
+Soluția corectă este să se renunțe, pentru acest tip de schimb, la modelul
+cerere--răspuns și să se folosească un canal de comunicare cu adevărat
+\emph{bidirecțional}. Acesta este rolul protocolului \textbf{WebSocket}:
+pornind de la o conexiune HTTP obișnuită, clientul cere o „promovare"
+(\emph{upgrade}) a acesteia, iar dacă serverul acceptă, conexiunea TCP de
+dedesubt nu se mai închide după un singur schimb, ci rămâne deschisă, transformată
+într-un canal permanent. Pe acest canal, ambele capete pot trimite date în orice
+moment, independent unul de celălalt --- o comunicare \emph{full-duplex}.
+
+Diferența față de polling este de esență, nu de grad. Conexiunea se stabilește o
+singură dată, iar apoi mesajele circulă în ambele sensuri pe măsură ce se produc,
+fără cereri repetate și fără întârzierea impusă de un interval de interogare. Un
+mesaj sosit pe server poate fi împins imediat către destinatar, fiindcă legătura
+către el este deja deschisă. Se elimină astfel exact neajunsul modelului anterior:
+serverul redobândește capacitatea de a iniția comunicarea.
+
+În aplicație, peste WebSocket este păstrat și un mecanism de rezervă
+(\emph{SockJS}), care imită comportamentul unui canal bidirecțional prin mijloace
+mai vechi atunci când, dintr-un motiv sau altul (un proxy intermediar, o rețea
+restrictivă), conexiunea WebSocket propriu-zisă nu poate fi stabilită. Scopul lui
+este pur defensiv: să asigure că funcția de chat rămâne utilizabilă chiar și în
+medii care nu agreează WebSocket.
+
+\subsection{STOMP și modelul publicare--abonare}
+
+WebSocket oferă \emph{conducta} --- un canal pe care pot curge octeți în ambele
+sensuri ---, dar nu spune nimic despre \emph{ce} circulă prin ea sau \emph{cui}
+îi este destinat. Pentru ca mesajele să capete o structură și o adresă, peste
+WebSocket se așază un al doilea protocol, de nivel mai înalt: \textbf{STOMP}
+(\emph{Simple Text Oriented Messaging Protocol}). El introduce noțiunea de
+\emph{cadru} (frame) cu un verb (de pildă, \texttt{CONNECT}, \texttt{SEND},
+\texttt{SUBSCRIBE}) și, esențial, noțiunea de \emph{destinație} --- o adresă
+simbolică spre care un mesaj este trimis sau la care un participant se abonează.
+
+Pe acest mecanism al destinațiilor se sprijină tiparul de comunicare folosit,
+\textbf{publicare--abonare} (\emph{publish--subscribe}), ilustrat în principiu în
+Figura~\ref{fig:pubsub}. În locul unei legături directe între emițător și
+destinatar, comunicarea trece printr-un intermediar --- un \emph{broker} de
+mesaje. Cine vrea să primească mesaje de pe o anumită destinație se
+\emph{abonează} la ea; cine vrea să trimită \emph{publică} un mesaj către ea, iar
+brokerul îl livrează tuturor abonaților. Avantajul teoretic este
+\emph{decuplarea}: emițătorul nu trebuie să știe cine și câți îl ascultă, iar
+destinatarii nu trebuie să știe cine a produs mesajul --- cele două părți se
+„întâlnesc" doar prin numele destinației.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.8\textwidth]{figs/pubsub.png}
+	\caption{Principiul publicare--abonare: emițătorii (\emph{publishers}) trimit
+	mesaje către un \emph{broker}, organizate pe destinații (canale/topicuri), iar
+	acesta le difuzează tuturor abonaților (\emph{subscribers}) destinației, fără ca
+	cele două părți să se cunoască direct. Sursă:~\cite{azure_pubsub}.}
+	\label{fig:pubsub}
+\end{figure}
+
+În aplicație, cele două roluri ale destinațiilor sunt separate clar prin
+prefixe:
+
+\begin{itemize}
+	\item prefixul \texttt{/app} marchează destinațiile către care clienții
+	\emph{publică}: un mesaj trimis de browser ajunge la \texttt{/app/chat.send},
+	unde este preluat de logica de pe server;
+	\item prefixul \texttt{/topic} marchează destinațiile la care clienții
+	\emph{se abonează} și pe care brokerul \emph{difuzează} mesajele.
+\end{itemize}
+
+Brokerul folosit este unul simplu, ținut în memoria serverului, suficient pentru
+volumul și scopul aplicației; el rutează mesajele între destinații fără a depinde
+de o infrastructură de mesagerie externă.
+
+Aplicând acest principiu, fluxul complet al unui mesaj parcurge trei pași:
+
+\begin{enumerate}
+	\item clientul \emph{publică} mesajul către \texttt{/app/chat.send};
+	\item serverul îl preia, îl validează și îl \emph{persistă} în baza de date;
+	\item serverul îl \emph{difuzează} prin broker pe destinația dosarului
+	(\texttt{/topic/shipments/\{id\}}), de unde ajunge la toți abonații acelui dosar.
+\end{enumerate}
+
+Trimiterea și recepția sunt, prin urmare, două acțiuni distincte, legate de
+server, nu un schimb direct între cele două browsere.
+
+\subsection{Canal dedicat fiecărui dosar}
+
+Comunicarea nu este globală, ci legată de dosarul concret la care se referă. De
+aceea fiecare dosar are propria sa destinație de difuzare, de forma
+\texttt{/topic/shipments/\{id\}}, iar un participant se abonează numai la
+destinația dosarului pe care îl are deschis. Consecința este o \emph{izolare}
+naturală a conversațiilor: un mesaj publicat în contextul unui dosar este difuzat
+doar abonaților acelei destinații, nu tuturor utilizatorilor conectați. Astfel,
+discuțiile despre dosare diferite nu se amestecă, iar fiecare mesaj ajunge exact
+la cei pentru care are sens --- comisionarul și clientul implicați în acel
+transport.
+
+Această împărțire pe destinații este și forma în care tiparul publicare--abonare
+își arată valoarea: pentru a adăuga un nou participant la conversația unui dosar
+nu trebuie schimbat nimic la emițător --- este suficient ca acela să se aboneze la
+destinația dosarului. Numărul și identitatea celor care ascultă rămân un detaliu
+de care emițătorul nu are nevoie să țină cont.
+
+\subsection{Transport efemer și păstrare durabilă}
+
+Un canal WebSocket livrează mesajele \emph{în timp real}, dar numai către cei
+care sunt conectați \emph{în acel moment}. Prin natura lui, canalul este
+\emph{efemer}: un mesaj difuzat pe destinație ajunge la abonații prezenți, însă
+nu lasă nicio urmă pentru cine se conectează ulterior. Dacă livrarea în timp real
+ar fi singurul mecanism, un client care deschide dosarul a doua zi nu ar mai vedea
+nimic din ce s-a discutat.
+
+De aceea, livrarea în timp real este dublată de o \emph{păstrare durabilă}: înainte
+de a fi difuzat, fiecare mesaj este salvat persistent, legat de dosarul căruia îi
+aparține. Cele două mecanisme răspund la întrebări diferite și complementare.
+Canalul în timp real răspunde la „ce se întâmplă \emph{acum}", livrând imediat
+mesajele celor conectați; istoricul stocat răspunde la „ce s-a spus \emph{până
+acum}", și este încărcat printr-o cerere obișnuită, de tip cerere--răspuns,
+atunci când cineva deschide chatul unui dosar. Combinația lor asigură că niciun
+mesaj nu se pierde: ce s-a ratat cât timp utilizatorul era deconectat se
+regăsește în istoric la următoarea deschidere.
+
+Tot din această evidență durabilă a mesajelor decurge și un mic mecanism de
+stare: pentru fiecare mesaj se reține dacă a fost văzut de cealaltă parte, ceea
+ce permite semnalarea, în interfață, a discuțiilor cu mesaje noi, necitite ---
+fără a fi nevoie de un canal suplimentar pentru această informație.
+
+\subsection{Notificarea în afara aplicației: SMS prin Twilio}
+
+Chatul rezolvă comunicarea \emph{în interiorul} aplicației, dar numai atunci când
+utilizatorul este conectat. Există însă momente importante despre care clientul
+trebuie anunțat chiar dacă în acea clipă nu are aplicația deschisă --- cel mai
+clar exemplu fiind \emph{încărcarea documentului final} (declarația vamală) pentru
+dosarul său. Pentru asemenea evenimente este nevoie de un canal care să-l
+\emph{ajungă din urmă} pe utilizator în afara aplicației: o notificare prin SMS.
+
+Acest schimb nu mai are sensul imediat și bidirecțional al chatului, ci pe cel al
+unei \emph{înștiințări} pornite de sistem. De aceea i se potrivește nu modelul
+sincron, cerere--răspuns, ci modelul \textbf{asincron, bazat pe evenimente},
+discutat în Secțiunea~\ref{sec:model-distribuit}. Concret, atunci când se încarcă
+documentul final, serviciul de documente nu cheamă direct serviciul de
+notificări, ci doar \emph{publică un eveniment} („document finalizat") pe un
+intermediar de mesaje (un broker de tip RabbitMQ) și își continuă treaba.
+Serviciul de notificări, abonat la acel eveniment, îl preia \emph{în cele din
+urmă} și se ocupă de înștiințare. Câștigul acestei decuplări este dublu:
+
+\begin{itemize}
+	\item \textbf{independență temporală:} serviciul de documente nu rămâne blocat
+	așteptând trimiterea SMS-ului, iar dacă serviciul de notificări este momentan
+	indisponibil, evenimentul îl așteaptă în coadă în loc să se piardă;
+	\item \textbf{extensibilitate:} același eveniment este consumat în paralel pe
+	mai multe canale --- o coadă pentru SMS și una pentru notificarea în interiorul
+	aplicației ---, astfel încât adăugarea unui nou tip de înștiințare nu cere nicio
+	schimbare la emitent.
+\end{itemize}
+
+Pe canalul SMS, serviciul de notificări determină clientul dosarului și numărul
+său de telefon, apoi predă mesajul unui furnizor specializat de telefonie în cloud,
+\textbf{Twilio}, care îl livrează efectiv ca SMS pe telefonul clientului.
+Recurgerea la un astfel de serviciu extern este o aplicare firească a aceluiași
+principiu al uneltei potrivite (Secțiunea~\ref{sec:model-distribuit}): livrarea
+fizică a unui SMS presupune interconectare cu rețelele operatorilor de telefonie,
+o problemă cu totul în afara domeniului aplicației, pe care un furnizor dedicat o
+rezolvă printr-un simplu apel.
+
+Două detalii teoretice merită reținute, fiindcă țin de natura comunicării prin
+evenimente:
+
+\begin{itemize}
+	\item \textbf{idempotența:} un broker de mesaje poate, în anumite condiții (un
+	restart, o confirmare pierdută), să livreze același eveniment de mai multe ori.
+	Cum un al doilea SMS pentru același document ar fi supărător, fiecare eveniment
+	deja tratat este însemnat, iar o redare ulterioară a aceluiași eveniment este
+	recunoscută și ignorată --- astfel încât efectul vizibil rămâne unic, oricâte
+	livrări ar avea loc;
+	\item \textbf{degradare elegantă:} dacă furnizorul extern nu este configurat sau
+	devine indisponibil, lipsa SMS-ului nu blochează și nu strică restul fluxului ---
+	notificarea din interiorul aplicației și înregistrarea evenimentului se produc
+	oricum, iar trimiterea SMS-ului este tratată ca un plus, nu ca o condiție.
+\end{itemize}
+
+\subsection{Autentificarea unei conexiuni persistente}
+
+Modelul cerere--răspuns are un mod simplu de a verifica identitatea: fiecare
+cerere HTTP poartă propriul jeton (JWT), verificat independent. O conexiune
+WebSocket este însă diferită prin natura ei --- ea se stabilește o singură dată și
+apoi trăiește îndelung ---, așa încât nu mai există „fiecare cerere" pe care să se
+atașeze un jeton. Întrebarea \emph{cine este la celălalt capăt} trebuie deci pusă
+în alt punct.
+
+Răspunsul firesc este să se verifice identitatea \emph{o singură dată, la
+stabilirea conexiunii}. La cadrul de inițiere a sesiunii STOMP (\texttt{CONNECT}),
+clientul trimite jetonul, iar serverul îl validează înainte de a accepta legătura;
+dacă jetonul este valid, identitatea extrasă din el este \emph{atașată sesiunii}
+și rămâne asociată acesteia pe toată durata ei. Mesajele trimise ulterior pe
+acel canal nu mai trebuie să poarte, fiecare, un jeton: ele moștenesc identitatea
+stabilită la conectare. Verificarea se mută astfel de la nivelul fiecărui mesaj
+la nivelul conexiunii, ceea ce se potrivește exact firii persistente a canalului.
+
+Pe baza acestei identități se aplică apoi aceleași reguli de acces ca în restul
+aplicației: un client poate publica mesaje doar în dosarele care îi aparțin, în
+timp ce comisionarul (rolul de administrator) are acces la oricare dintre ele.
+Detaliile mecanismului de autentificare și ale modelului de securitate sunt
+tratate în secțiunea următoare; aici a contat doar de ce o conexiune persistentă
+cere o abordare diferită de cea a cererilor HTTP izolate.
+
+\section{Securitatea aplicației}
+\label{sec:securitate}
+
+O aplicație care ține documente de transport, date despre clienți și valori
+financiare este, prin natura ei, o țintă: accesul la ea trebuie controlat strict,
+iar datele protejate atât la repaus, cât și pe traseul lor prin sistem. Securitatea
+nu este însă un singur mecanism, ci un ansamblu de straturi care răspund la
+întrebări diferite --- cine ești, cum îți dovedești identitatea, ce ai voie să faci
+și cât de mult poate vedea o componentă din datele alteia. Această secțiune
+prezintă principiile teoretice din spatele fiecărui strat, în ordinea firească în
+care un utilizator le întâlnește: de la dovada identității până la izolarea
+datelor.
+
+\subsection{Autentificare, autorizare și protecția parolelor}
+
+Două noțiuni stau la baza modelului de securitate: \textbf{autentificarea}
+răspunde la întrebarea „\emph{cine ești?}" (dovedirea identității), iar
+\textbf{autorizarea} la „\emph{ce ai voie să faci?}" (drepturile asociate, odată
+cunoscută identitatea). Ordinea este obligatorie --- nu se discută drepturi înainte
+de a ști cine cere accesul ---, iar peste ea aplicația adoptă \emph{refuzul
+implicit} (\emph{deny by default}): orice cerere care nu este explicit permisă este
+respinsă.
+
+Prima dovadă a identității este parola, iar prima regulă privitoare la ea este că
+\emph{nu se stochează niciodată în clar}: o bază de date poate fi într-o zi
+compromisă, iar parolele scrise direct ar fi aflate toate dintr-o singură mișcare.
+Soluția nu este nici \emph{criptarea} (reversibilă, deci dependentă de o cheie ce
+poate fi la rândul ei furată), ci \emph{dispersia} (\emph{hashing}) printr-o
+funcție cu sens unic, care transformă parola într-o amprentă din care originalul
+nu mai poate fi recuperat; la autentificare se compară amprentele, nu parolele.
+Aplicația folosește algoritmul \textbf{bcrypt}, ales pentru trei proprietăți:
+
+\begin{itemize}
+	\item \textbf{sens unic:} din amprentă nu se poate reconstrui parola, deci o
+	bază de date furată nu dezvăluie parolele;
+	\item \textbf{sare încorporată (\emph{salt}):} fiecărei parole i se adaugă o
+	valoare aleatoare unică, astfel încât două parole identice produc amprente
+	diferite --- ceea ce anulează atacurile cu tabele precalculate
+	(\emph{rainbow tables});
+	\item \textbf{cost reglabil (\emph{work factor}):} bcrypt este \emph{intenționat
+	lent}, iar lentoarea poate fi mărită pe măsură ce calculatoarele devin mai
+	rapide.
+\end{itemize}
+
+Costul este dat de un parametru întreg, iar numărul de iterații interne crește
+exponențial cu el:
+\[
+	\text{iterații} = 2^{\,\text{cost}}, \qquad
+	\text{cost} = 10 \;\Rightarrow\; 2^{10} = 1024 .
+\]
+Aplicația folosește valoarea implicită $\text{cost} = 10$. Caracterul exponențial
+este cheia: fiecare creștere cu o unitate \emph{dublează} efortul. Pentru un
+utilizator legitim, întârzierea de ordinul milisecundelor este insesizabilă;
+pentru un atacator care ar încerca miliarde de parole, ea face forța brută
+impracticabilă --- de aici și nepotrivirea funcțiilor rapide (precum SHA-256)
+pentru parole.
+
+\subsection{Autentificarea în doi factori prin coduri TOTP}
+
+O parolă, oricât de bine protejată, rămâne un singur factor --- „ceva ce știi" ---
+și poate fi ghicită, furată prin phishing sau reutilizată de pe alt site
+compromis. De aceea aplicația adaugă un al doilea factor, independent de primul:
+„ceva ce ai". Principiul \emph{autentificării în doi factori} (MFA) este că un
+atacator ar trebui să compromită \emph{ambii} factori deodată, ceea ce este mult
+mai greu decât unul singur.
+
+Al doilea factor este un cod de unică folosință, generat după standardul
+\textbf{TOTP} (\emph{Time-based One-Time Password}, RFC~6238~\cite{rfc6238}), care
+extinde algoritmul HOTP folosind \emph{timpul} drept factor variabil. La crearea
+contului, serverul generează un \emph{secret} aleator, partajat o singură dată cu
+aplicația de autentificare a utilizatorului printr-un cod QR (un URI
+\texttt{otpauth://}). Acel secret este apoi scanat de o aplicație precum
+\textbf{Microsoft Authenticator} (sau Google Authenticator), iar de atunci înainte
+ambele părți --- serverul și telefonul --- pot calcula, independent, același cod,
+pornind de la secretul comun și de la ceasul curent. Codul se calculează astfel:
+\[
+	T = \left\lfloor \frac{t - T_0}{T_X} \right\rfloor, \qquad
+	\text{TOTP} = \operatorname{Trunc}\!\big(\operatorname{HMAC\text{-}SHA1}(K, T)\big) \bmod 10^{d},
+\]
+unde $K$ este secretul partajat, $t$ timpul Unix curent, $T_0 = 0$ momentul de
+referință, $T_X = 30$ secunde lungimea unui interval, iar $d = 6$ numărul de cifre
+ale codului. Practic, la fiecare 30 de secunde se schimbă valoarea lui $T$, deci și
+codul de șase cifre afișat pe telefon. Serverul acceptă, pe lângă intervalul
+curent, și un interval vecin ($\pm 1$), pentru a tolera micile nepotriviri de ceas
+--- de unde o valabilitate efectivă de aproximativ 90 de secunde. Fluxul complet
+al autentificării în doi factori este ilustrat în Figura~\ref{fig:totp}.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.8\textwidth]{figs/totp.png}
+	\caption{Principiul codurilor TOTP: dintr-un secret partajat o singură dată
+	(prin cod QR) și din timpul curent, atât serverul, cât și aplicația de
+	autentificare a utilizatorului calculează independent același cod de șase cifre,
+	valabil pentru un interval scurt. Sursă:~\cite{protectimus_totp}.}
+	\label{fig:totp}
+\end{figure}
+
+Două observații explică de ce mecanismul este robust:
+
+\begin{itemize}
+	\item \textbf{secretul nu mai circulă:} după scanarea inițială, prin canal nu
+	mai trece niciodată secretul, ci doar codul derivat din el; interceptarea unui
+	cod nu dezvăluie secretul și nu ajută la generarea codurilor viitoare;
+	\item \textbf{caracter efemer:} fiindcă fiecare cod expiră în zeci de secunde,
+	un cod interceptat sau ghicit devine repede inutil.
+\end{itemize}
+
+Rezistența la ghicire se poate estima simplu: un cod are șase cifre, deci
+$10^{6} = 1\,000\,000$ de valori posibile, dintre care doar una (cel mult câteva,
+ținând cont de fereastra $\pm 1$) este validă la un moment dat. Probabilitatea unei
+nimeriri întâmplătoare este așadar de ordinul $10^{-6}$, iar combinată cu numărul
+limitat de încercări permise devine neglijabilă în practică.
+
+\subsection{Autorizare, sesiuni fără stare și izolarea datelor}
+
+Odată dovedită identitatea, ea trebuie purtată la fiecare cerere ulterioară fără
+reintroducerea parolei. O \emph{sesiune pe server} (serverul ține minte cine e
+conectat) ar fi, într-un sistem distribuit, un punct slab --- ar trebui partajată
+între toate serviciile, devenind un blocaj și o sursă de cuplare. Soluția este o
+autentificare \emph{fără stare} (\emph{stateless}), prin \textbf{token-uri JWT}
+(\emph{JSON Web Token}): o legitimație semnată digital, primită la autentificare și
+prezentată la fiecare cerere, formată din trei părți:
+\[
+	\underbrace{\texttt{header}}_{\text{algoritm}} . \;
+	\underbrace{\texttt{payload}}_{\text{revendicări}} . \;
+	\underbrace{\texttt{signature}}_{\text{semnătură}}
+\]
+Antetul precizează algoritmul de semnare (în aplicație, HMAC-SHA256), conținutul
+poartă revendicările (identificatorul utilizatorului, rolul, tipul token-ului și
+expirarea), iar semnătura este calculată peste primele două părți cu o cheie
+secretă știută doar de servere. Cheia mecanismului este tocmai semnătura: orice
+modificare a conținutului (de pildă, schimbarea rolului din \texttt{CLIENT} în
+\texttt{ADMIN}) ar invalida-o, fiindcă atacatorul nu cunoaște cheia. Token-ul
+devine astfel \emph{autosuficient} --- orice serviciu îi verifică autenticitatea
+local, fără a întreba un serviciu central ---, ceea ce se potrivește arhitecturii
+distribuite. Aplicația folosește, de altfel, două tipuri de token: unul
+\textbf{temporar}, emis după parolă dar înainte de codul TOTP (permite \emph{doar}
+finalizarea pasului al doilea), și unul \textbf{de acces}, emis abia după ambii
+factori.
+
+Identitatea dovedită nu înseamnă însă acces nelimitat. Peste autentificare se așază
+două straturi de autorizare care se completează:
+
+\begin{itemize}
+	\item \textbf{controlul pe roluri} (\emph{role-based access control}): fiecare
+	utilizator are un rol --- \texttt{CLIENT} sau \texttt{ADMIN} ---, care decide
+	categoriile de operații permise (un client nu poate prelua un dosar în lucru sau
+	acorda liberul de vamă, operații rezervate comisionarului);
+	\item \textbf{dreptul de proprietate} (\emph{ownership}): pe lângă rol, se
+	verifică apartenența resursei --- un client accesează numai propriile dosare și
+	documente, nu și pe ale altuia.
+\end{itemize}
+
+Cele două formează o \emph{apărare în adâncime}: un client autentificat care ar
+cere dosarul altuia trece de verificarea de rol, dar este oprit de cea de
+proprietate. La acestea se adaugă izolarea din arhitectura distribuită
+(Secțiunea~\ref{sec:model-distribuit}): fiecare microserviciu își ține datele în
+propria bază de date, ceea ce \emph{limitează suprafața de atac} --- o breșă într-un
+serviciu nu oferă acces direct la datele celorlalte. În fine, caracterul fără stare
+aduce o simplificare: neavând sesiuni în cookie-uri, atacurile de tip \emph{CSRF}
+își pierd ținta; rămâne însă premisa ca traficul să circule criptat (HTTPS/TLS),
+de vreme ce un token interceptat ar putea fi reutilizat.

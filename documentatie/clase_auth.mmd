@@ -1,0 +1,68 @@
+%% Diagrama de clase - auth-service (CustomsLink)
+%% Editabila in https://mermaid.live (paste -> export SVG/PNG/PDF)
+%% sau in VSCode cu extensia "Mermaid" / "Markdown Preview Mermaid Support".
+classDiagram
+    class AuthController {
+        +register(RegisterRequest)
+        +login(LoginRequest)
+        +verifyMfa(MfaVerifyRequest)
+        +changePassword(req)
+        +getQrCode(secret, username)
+    }
+    class AuthService {
+        -authUserRepository
+        -passwordEncoder
+        -jwtService
+        -totpService
+        +register(RegisterRequest)
+        +loginStepOne(LoginRequest)
+        +verifyMfaAndLogin(MfaVerifyRequest)
+        +changePassword(req)
+    }
+    class JwtService {
+        -secretKey
+        -expirationMs
+        +generateToken(AuthUser)
+        +generateTempMfaToken(AuthUser)
+        +isTokenValid(token)
+        +extractTokenType(token)
+        +extractUsername(token)
+    }
+    class TotpService {
+        -secretGenerator
+        -codeVerifier
+        +generateSecret()
+        +generateQrCodeUri(secret, user)
+        +verifyCode(secret, code)
+    }
+    class AuthUserRepository {
+        <<interface>>
+        +findByUsername(username)
+        +existsByUsername(username)
+    }
+    class AuthUser {
+        <<entity>>
+        -Long id
+        -String username
+        -String password
+        -String role
+        -String totpSecret
+        -boolean mfaEnabled
+        -boolean mfaVerified
+    }
+    class JwtAuthFilter {
+        -jwtService
+        +doFilterInternal()
+    }
+    class SecurityConfig {
+        +passwordEncoder() BCrypt
+        +securityFilterChain() STATELESS
+    }
+
+    AuthController --> AuthService
+    AuthService --> JwtService
+    AuthService --> TotpService
+    AuthService --> AuthUserRepository
+    AuthUserRepository ..> AuthUser
+    JwtAuthFilter --> JwtService
+    SecurityConfig ..> JwtAuthFilter

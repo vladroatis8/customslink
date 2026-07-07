@@ -1,0 +1,111 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Activitate dosar" id="activdosar">
+    <mxGraphModel dx="1249" dy="804" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="700" pageHeight="1160" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Sa_R9uh_l2NOUF1eopkm-1" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="840" width="355" x="190" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="Sa_R9uh_l2NOUF1eopkm-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Start" vertex="1">
+          <mxGeometry height="31.69811320754717" width="60.857142857142854" x="229.90476190476193" as="geometry" />
+        </mxCell>
+        <mxCell id="B" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Client: creeaza dosar si incarca documentele initiale" vertex="1">
+          <mxGeometry height="39.62264150943397" width="189.33333333333334" x="165.66666666666669" y="55.471698113207545" as="geometry" />
+        </mxCell>
+        <mxCell id="C" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Comisionar: preia dosarul (IN_LUCRU)" vertex="1">
+          <mxGeometry height="39.62264150943397" width="189.33333333333334" x="165.66666666666669" y="122.8301886792453" as="geometry" />
+        </mxCell>
+        <mxCell id="D" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Analiza automata a documentelor" vertex="1">
+          <mxGeometry height="39.62264150943397" width="189.33333333333334" x="165.66666666666669" y="190.18867924528303" as="geometry" />
+        </mxCell>
+        <mxCell id="E" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="Documente complete?" vertex="1">
+          <mxGeometry height="63.39622641509434" width="121.71428571428571" x="199.47619047619048" y="257.54716981132077" as="geometry" />
+        </mxCell>
+        <mxCell id="F" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="DOC_INCOMPLETE" vertex="1">
+          <mxGeometry height="39.62264150943397" width="135.23809523809524" y="269.433962264151" as="geometry" />
+        </mxCell>
+        <mxCell id="G" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Client: incarca actele lipsa" vertex="1">
+          <mxGeometry height="39.62264150943397" width="135.23809523809524" y="122.8301886792453" as="geometry" />
+        </mxCell>
+        <mxCell id="H" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Comisionar: pregateste declaratia, completeaza LRN" vertex="1">
+          <mxGeometry height="39.62264150943397" width="189.33333333333334" x="165.66666666666669" y="348.6792452830189" as="geometry" />
+        </mxCell>
+        <mxCell id="I" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="DEPUS" vertex="1">
+          <mxGeometry height="31.69811320754717" width="94.66666666666667" x="213" y="416.0377358490566" as="geometry" />
+        </mxCell>
+        <mxCell id="J" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="Declaratie acceptata? (MRN)" vertex="1">
+          <mxGeometry height="72.83" width="121.19" x="200" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="K" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="LIBER_DE_VAMA" vertex="1">
+          <mxGeometry height="31.69811320754717" width="94.66666666666667" x="213" y="562.6415094339623" as="geometry" />
+        </mxCell>
+        <mxCell id="L" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Comisionar: incarca declaratia finala" vertex="1">
+          <mxGeometry height="39.62264150943397" width="189.33333333333334" x="165.66666666666669" y="618.1132075471698" as="geometry" />
+        </mxCell>
+        <mxCell id="M" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Notificare client: SMS + in-app" vertex="1">
+          <mxGeometry height="39.62264150943397" width="189.33333333333334" x="165.66666666666669" y="685.4716981132076" as="geometry" />
+        </mxCell>
+        <mxCell id="N" parent="Sa_R9uh_l2NOUF1eopkm-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="FINALIZAT" vertex="1">
+          <mxGeometry height="31.69811320754717" width="94.66666666666667" x="213" y="752.8301886792453" as="geometry" />
+        </mxCell>
+        <mxCell id="stop" parent="Sa_R9uh_l2NOUF1eopkm-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Stop" vertex="1">
+          <mxGeometry height="31.69811320754717" width="60.857142857142854" x="229.90476190476193" y="808.3018867924528" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="start" style="endArrow=block;html=1;" target="B">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="B" style="endArrow=block;html=1;" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="C" style="endArrow=block;html=1;" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="D" style="endArrow=block;html=1;" target="E">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="E" style="endArrow=block;html=1;" target="F" value="Nu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="F" style="endArrow=block;html=1;" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="G" style="endArrow=block;html=1;" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="E" style="endArrow=block;html=1;" target="H" value="Da">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="H" style="endArrow=block;html=1;" target="I">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="I" style="endArrow=block;html=1;" target="J">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="J" style="endArrow=block;html=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" target="I" value="Nu">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="344.85714285714283" y="507.1698113207547" />
+              <mxPoint x="344.85714285714283" y="431.8867924528302" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="J" style="endArrow=block;html=1;" target="K" value="Da">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="K" style="endArrow=block;html=1;" target="L">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="L" style="endArrow=block;html=1;" target="M">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="M" style="endArrow=block;html=1;" target="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="Sa_R9uh_l2NOUF1eopkm-1" source="N" style="endArrow=block;html=1;" target="stop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

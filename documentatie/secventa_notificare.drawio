@@ -1,0 +1,124 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Secventa notificare" id="seqnotif">
+    <mxGraphModel dx="1093" dy="704" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="580" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="uUnY1IQpWDPqAZFGlMek-1" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="314.91" width="800" x="270" y="39.09" as="geometry" />
+        </mxCell>
+        <mxCell id="pC" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Comisionar (browser)" vertex="1">
+          <mxGeometry height="37.713772455089824" width="114.28571428571426" as="geometry" />
+        </mxCell>
+        <mxCell id="pD" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="document-service" vertex="1">
+          <mxGeometry height="37.713772455089824" width="114.28571428571426" x="148.57142857142856" as="geometry" />
+        </mxCell>
+        <mxCell id="pMQ" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" value="RabbitMQ (exchange + cozi)" vertex="1">
+          <mxGeometry height="37.713772455089824" width="129.5238095238095" x="285.71428571428567" as="geometry" />
+        </mxCell>
+        <mxCell id="pN" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="notification-service" vertex="1">
+          <mxGeometry height="37.713772455089824" width="121.9047619047619" x="441.904761904762" as="geometry" />
+        </mxCell>
+        <mxCell id="pT" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" value="Twilio" vertex="1">
+          <mxGeometry height="37.713772455089824" width="83.80952380952381" x="590.4761904761905" as="geometry" />
+        </mxCell>
+        <mxCell id="pDB" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#cfe0f3;strokeColor=#6c8ebf;fontStyle=1;" value="notification_db" vertex="1">
+          <mxGeometry height="37.713772455089824" width="106.66666666666666" x="693.3333333333333" as="geometry" />
+        </mxCell>
+        <mxCell id="llC" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="57.14285714285713" y="37.713772455089824" as="sourcePoint" />
+            <mxPoint x="57.14285714285713" y="490.27904191616767" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="llD" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="205.7142857142857" y="37.713772455089824" as="sourcePoint" />
+            <mxPoint x="205.7142857142857" y="490.27904191616767" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="llMQ" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="350.4761904761905" y="37.713772455089824" as="sourcePoint" />
+            <mxPoint x="350.4761904761905" y="490.27904191616767" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="llN" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="502.85714285714283" y="37.713772455089824" as="sourcePoint" />
+            <mxPoint x="502.85714285714283" y="490.27904191616767" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="llT" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="632.3809523809524" y="37.713772455089824" as="sourcePoint" />
+            <mxPoint x="632.3809523809524" y="490.27904191616767" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="llDB" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="746.6666666666666" y="37.713772455089824" as="sourcePoint" />
+            <mxPoint x="746.6666666666666" y="490.27904191616767" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="nD" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" value="salveaza fisierul + metadata" vertex="1">
+          <mxGeometry height="24.513952095808385" width="103.6190476190476" x="153.9047619047619" y="92.39874251497007" as="geometry" />
+        </mxCell>
+        <mxCell id="nMQ" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" value="fanout: sms.queue + inapp.queue" vertex="1">
+          <mxGeometry height="24.513952095808385" width="129.5238095238095" x="285.71428571428567" y="205.54005988023954" as="geometry" />
+        </mxCell>
+        <mxCell id="nN" parent="uUnY1IQpWDPqAZFGlMek-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" value="validare si extragere date" vertex="1">
+          <mxGeometry height="32.05670658682635" width="100.57142857142856" x="452.5714285714285" y="282.8532934131737" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=block;html=1;fontSize=10;" value="POST /documents/upload-final (fisier)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="57.14285714285713" y="70.71332335329342" as="sourcePoint" />
+            <mxPoint x="205.7142857142857" y="70.71332335329342" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m3" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=block;html=1;fontSize=10;" value="publica DocumentFinalizedEvent">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="205.7142857142857" y="146.14086826347307" as="sourcePoint" />
+            <mxPoint x="350.4761904761905" y="146.14086826347307" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m4" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=open;dashed=1;html=1;fontSize=10;" value="200 OK&amp;nbsp;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="205.7142857142857" y="174.42619760479042" as="sourcePoint" />
+            <mxPoint x="57.14285714285713" y="174.42619760479042" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m6" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=block;html=1;fontSize=10;" value="consuma (sms.queue)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="350.4761904761905" y="259.2821856287425" as="sourcePoint" />
+            <mxPoint x="502.85714285714283" y="259.2821856287425" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m8" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=block;html=1;fontSize=10;" value="trimite SMS">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="502.85714285714283" y="339.4239520958084" as="sourcePoint" />
+            <mxPoint x="632.3809523809524" y="339.4239520958084" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m9" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=open;dashed=1;html=1;fontSize=10;" value="livrat">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="632.3809523809524" y="367.70928143712575" as="sourcePoint" />
+            <mxPoint x="502.85714285714283" y="367.70928143712575" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m10" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=block;html=1;fontSize=10;" value="consuma (inapp.queue)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="350.4761904761905" y="410.1372754491018" as="sourcePoint" />
+            <mxPoint x="502.85714285714283" y="410.1372754491018" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m11" edge="1" parent="uUnY1IQpWDPqAZFGlMek-1" style="endArrow=block;html=1;fontSize=10;" value="salveaza notificarea">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="502.85714285714283" y="447.85104790419166" as="sourcePoint" />
+            <mxPoint x="746.6666666666666" y="447.85104790419166" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

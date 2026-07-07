@@ -6,7 +6,6 @@ from sentence_transformers import SentenceTransformer, CrossEncoder
 from deep_translator import GoogleTranslator
 
 import os
-import math
 import urllib.request
 from xml.etree import ElementTree as ET
 from datetime import date
@@ -23,7 +22,7 @@ conn = psycopg2.connect(
     port=int(os.getenv("DB_PORT", "5432")),
     database=os.getenv("DB_NAME", "classification_db"),
     user=os.getenv("DB_USER", "postgres"),
-    password=os.getenv("DB_PASSWORD", "tavi1234"),
+    password=os.getenv("DB_PASSWORD"),
 )
 register_vector(conn)
 
@@ -48,7 +47,6 @@ class ClassifyRequest(BaseModel):
 class TaricResult(BaseModel):
     code: str
     description: str
-    score: float  # 0..1, mai mare = mai aproape
 
 @app.post("/classify", response_model=list[TaricResult])
 def classify(req: ClassifyRequest):
@@ -70,29 +68,12 @@ def classify(req: ClassifyRequest):
     candidates = cur.fetchall()
     cur.close()
 
-    # Stage 2: cross-encoder reranking pe cei 20 (precis, ~5s)
     pairs = [[query_en, c[1]] for c in candidates]
-    ce_scores = reranker.predict(pairs)
-
-    # Re-sortez si iau top 5
-    reranked = sorted(zip(candidates, ce_scores), key=lambda x: x[1], reverse=True)[:5]
-    top_logits = [float(s) for _, s in reranked]
-    lo, hi = min(top_logits), max(top_logits)
-
-    # Score HIBRID = 0.7 * absolut + 0.3 * relativ
-    #   - absolut: sigmoid(logit * 2) — incredere reala fata de logit-ul brut
-    #   - relativ: min-max local — vizualizeaza ordinea in top 5
-    # De ce hibrid: doar absolut e onest dar plat (logit-urile BGE pe TARIC sunt
-    # tare apropiate); doar relativ minte (top apare 100% chiar si pe garbage).
-    def to_display(logit):
-        absolute = 1 / (1 + math.exp(-logit * 2))               # 0..1
-        relative = (logit - lo) / (hi - lo) if hi > lo else 1.0  # 0..1
-        return 0.7 * absolute + 0.3 * relative
-
-    return [
-        TaricResult(code=c[0], description=c[1], score=to_display(s))
-        for (c, s) in reranked
-    ]
+    scores = reranker.predict(pairs)
+    scored = list(zip(scores, candidates))     
+    scored.sort(reverse=True)                  
+    reranked = scored[:5]                       
+    return [TaricResult(code=c[0], description=c[1]) for (_, c) in reranked]
 
 @app.get("/health")
 def health():
@@ -158,7 +139,7 @@ def get_exchange_rate(currency):
     return float(row[0]), row[1].isoformat()
 
 
-VAT_RATE_RO = 0.19  # TVA standard Romania
+VAT_RATE_RO = 0.21
 
 # Capitole TARIC cu accize separate (nu sunt incluse in duty_rates)
 EXCISE_CHAPTERS = {
@@ -242,7 +223,7 @@ def calculate_tariff(req: CalculateRequest):
             "taric_duty_text": duty_text,
             "origin_rule": origin_rule,
             "matched_code": matched_code,
-            "advice": "Necesita analiza manuala — formula nu poate fi rezolvata automat.",
+            "advice": "Necesita analiza manuala, formula nu poate fi rezolvata automat.",
             "goods_value_ron": round(cif_ron, 2),
             "exchange_rate": rate,
             "rate_date": rate_date_str,

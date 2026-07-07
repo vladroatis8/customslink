@@ -1,0 +1,32 @@
+%% Componente: structura interna a document-service si interfetele cerute/oferite
+%% Editabil in https://mermaid.live -> export PDF/PNG/SVG
+flowchart LR
+    FE[Frontend prin Nginx]
+    FE -->|REST /documents/*| CTRL
+
+    subgraph DS[document-service]
+        direction TB
+        CTRL[DocumentController]
+        SVC[DocumentService]
+        GEM[GeminiService]
+        NPUB[NotificationPublisher]
+        APUB[AnalysisPublisher]
+        ACON[AnalysisConsumer]
+        OWN[OwnershipService]
+        CTRL --> SVC
+        CTRL --> OWN
+        CTRL --> APUB
+        SVC --> GEM
+        SVC --> NPUB
+        ACON --> SVC
+    end
+
+    SVC -->|JPA| DDB[(document_db)]
+    SVC -->|fisiere| FS[(documents-storage)]
+    NPUB -->|AMQP publish| MQ[(RabbitMQ)]
+    APUB -->|AMQP| MQ
+    MQ -->|AMQP consume| ACON
+    GEM -->|HTTPS| GAPI[Google Gemini API]
+    CTRL -->|REST| CLS[classification-service]
+    OWN -->|REST /internal| SHIP[shipment-service]
+    OWN -->|REST /internal| USR[user-service]
